@@ -27,6 +27,8 @@ const TABS = [
   { label: "Overdue", value: "overdue" },
   { label: "Today", value: "today" },
   { label: "Upcoming", value: "upcoming" },
+  { label: "Call", value: "call" },
+  { label: "Meeting", value: "meeting" },
 ];
 
 const DEFAULT_PER_PAGE = 10;

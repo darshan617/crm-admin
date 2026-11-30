@@ -138,6 +138,8 @@ const Leads = () => {
       assigned_to: "",
     },
     follow_up_detail: {
+      follow_up_type: "",
+      meeting_link: "",
       follow_up_date: "",
       follow_up_note: "",
     },
@@ -350,12 +352,22 @@ const Leads = () => {
       }
 
       // Handle object sections
+      const updatedSection = {
+        ...prev[section],
+        [name]: value,
+      };
+
+      if (
+        section === "follow_up_detail" &&
+        name === "follow_up_type" &&
+        value !== "meeting"
+      ) {
+        updatedSection.meeting_link = "";
+      }
+
       return {
         ...prev,
-        [section]: {
-          ...prev[section],
-          [name]: value,
-        },
+        [section]: updatedSection,
       };
     });
   };
@@ -679,6 +691,8 @@ const Leads = () => {
             assigned_to: "",
           },
           follow_up_detail: {
+            follow_up_type: "",
+            meeting_link: "",
             follow_up_date: "",
             follow_up_note: "",
           },
@@ -1608,11 +1622,40 @@ const Leads = () => {
             <div className={`${styles.sideCard} followup-card`}>
               <h3>Follow Up Detail</h3>
 
+              <div className="form-group">
+                <label htmlFor="follow_up_type">Follow Up Type</label>
+                <select
+                  id="follow_up_type"
+                  name="follow_up_type"
+                  value={formData.follow_up_detail.follow_up_type}
+                  onChange={(e) => handleFormChange(e, "follow_up_detail")}
+                >
+                  <option value="">Select Follow Up Type</option>
+                  <option value="call">Call</option>
+                  <option value="meeting">Meeting</option>
+                </select>
+              </div>
+
+              {formData.follow_up_detail.follow_up_type === "meeting" && (
+                <div className="form-group">
+                  <label htmlFor="meeting_link">Meeting Link</label>
+                  <input
+                    id="meeting_link"
+                    type="text"
+                    name="meeting_link"
+                    placeholder="Enter meeting link"
+                    value={formData.follow_up_detail.meeting_link}
+                    onChange={(e) => handleFormChange(e, "follow_up_detail")}
+                  />
+                </div>
+              )}
+
               {/* Follow Up Date */}
               <div className="form-group">
-                <label>Follow Up Date &amp; Time</label>
+                <label htmlFor="follow_up_date">Follow Up Date &amp; Time</label>
                 <div className="date-input">
                   <input
+                    id="follow_up_date"
                     type="datetime-local"
                     name="follow_up_date"
                     value={formData.follow_up_detail.follow_up_date}
