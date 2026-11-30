@@ -10,6 +10,13 @@ const authApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["auth"],
     }),
+    logout: builder.mutation({
+      query: () => ({
+        url: "/auth/logout",
+        method: "POST",
+      }),
+      invalidatesTags: ["auth"],
+    }),
     myProfile: builder.query({
       query: () => ({
         url: "/auth/profile",
@@ -38,6 +45,7 @@ const authApi = apiSlice.injectEndpoints({
 
 export const {
   useLoginMutation,
+  useLogoutMutation,
   useMyProfileQuery,
   useUpdateProfileMutation,
   useChanagePasswordMutation,

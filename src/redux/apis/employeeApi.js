@@ -121,6 +121,25 @@ const employeeApi = apiSlice.injectEndpoints({
       },
       providesTags: ["employees"],
     }),
+    getEmployeeAttendanceDetail: builder.query({
+      query: ({ employeeId, status = "", from = "", to = "", page = 1 }) => {
+        const params = new URLSearchParams();
+
+        if (status) params.set("status", status);
+        if (from) params.set("from", from);
+        if (to) params.set("to", to);
+        params.set("page", String(page));
+
+        return {
+          url: `/employees/attendance/${employeeId}?${params.toString()}`,
+          method: "GET",
+        };
+      },
+      providesTags: (result, error, { employeeId }) => [
+        "employees",
+        { type: "employees", id: employeeId },
+      ],
+    }),
   }),
 });
 
@@ -134,4 +153,5 @@ export const {
   useGetEmployeePermissionsQuery,
   useSaveEmployeePermissionsMutation,
   useGetEmployeeAttendanceQuery,
+  useGetEmployeeAttendanceDetailQuery,
 } = employeeApi;

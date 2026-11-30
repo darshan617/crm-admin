@@ -24,7 +24,10 @@ import Cookies from "js-cookie";
 import { useToast } from "@/custom-hooks/toast/ToastProvider";
 import { useRouter } from "next/router";
 import Image from "next/image";
-import { useMyProfileQuery } from "@/redux/apis/authApi";
+import {
+  useMyProfileQuery,
+  useLogoutMutation,
+} from "@/redux/apis/authApi";
 import {
   useNotificationQuery,
   useNotificationReadMutation,
@@ -88,6 +91,7 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
   const [readIds, setReadIds] = useState([]);
   // ids deleted with the bin icon in this session (instant UI feedback)
   const [dismissedIds, setDismissedIds] = useState([]);
+  const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
 
   const userCookie = useSyncExternalStore(
     subscribeToUserCookie,
@@ -219,15 +223,20 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
     });
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+
     try {
-      (Cookies?.remove("CRM_USER"),
-        Cookies?.remove("token"),
-        localStorage.removeItem("UP"),
-        showToast("User Logout Successfully", "success"));
-      router?.push("/auth/login");
+      await logout().unwrap();
+      showToast("User Logout Successfully", "success");
     } catch (error) {
       console.log(error, "Error in handleLogout");
+      showToast(error?.data?.message || "Unable to logout", "error");
+    } finally {
+      Cookies.remove("CRM_USER");
+      Cookies.remove("token");
+      localStorage.removeItem("UP");
+      router.push("/auth/login");
     }
   };
 
@@ -378,7 +387,11 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
                   <span>Settings</span>
                 </a>
                 <div className={styles.profileDivider}></div>
-                <button onClick={handleLogout} className={styles.logout}>
+                <button
+                  onClick={handleLogout}
+                  className={styles.logout}
+                  disabled={isLoggingOut}
+                >
                   <MdLogout />
                   <span>Logout</span>
                 </button>

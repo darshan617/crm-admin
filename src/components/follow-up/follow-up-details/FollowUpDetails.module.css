@@ -119,7 +119,7 @@
   color: #fff;
 }
 
-@media (max-width: 575px){
+@media (max-width: 575px) {
   .followupDetail {
     grid-template-columns: 1fr;
     gap: 10px;
