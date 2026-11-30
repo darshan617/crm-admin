@@ -7,11 +7,11 @@ import {
   FiSearch,
   FiSliders,
   FiSmartphone,
-  FiX,
 } from "react-icons/fi";
 import Pagination, {
   usePageQuery,
 } from "@/common-components/pagination/Pagination";
+import { useRouter } from "next/router";
 import { useGetEmployeeAttendanceQuery } from "@/redux/apis/employeeApi";
 import usePermissions from "@/custom-hooks/permissions/usePermissions";
 import styles from "./AttendanceOverview.module.css";
@@ -97,6 +97,7 @@ const mapRow = (item) => {
 
   return {
     id: pick(employee?.id, item?.id, item?.employee_id),
+    employeeId: pick(item?.employee?.id, item?.employee_id, item?.id),
     sessionId: item?.session_id,
     name: pick(employee?.name, item?.employee_name, item?.name) || "—",
     avatar: pick(
@@ -130,7 +131,6 @@ const mapRow = (item) => {
     deviceLabel: asText(
       pick(item?.device_label, item?.location_label, item?.source),
     ),
-    email: asText(pick(employee?.email, item?.email)),
     loginAt: asText(
       pick(
         item?.logged_in_at,
@@ -244,6 +244,7 @@ function EmployeeAvatar({ name, photo }) {
 }
 
 export default function AttendanceOverview() {
+  const router = useRouter();
   const { canView, ready } = usePermissions();
   const canSeeEmployees = ready && canView("employees");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -302,8 +303,6 @@ export default function AttendanceOverview() {
     () => filterOptions.statuses.map(toOption).filter(Boolean),
     [filterOptions.statuses],
   );
-  const [selectedRow, setSelectedRow] = useState(null);
-
   const handleFilterChange = (key, value) => {
     setFilters((current) => ({ ...current, [key]: value }));
     setPage(1, { replace: true });
@@ -514,7 +513,12 @@ export default function AttendanceOverview() {
                     <button
                       type="button"
                       className={styles.viewButton}
-                      onClick={() => setSelectedRow(row)}
+                      onClick={() =>
+                        router.push(
+                          `/manage/attendance-overview/${row.employeeId}`,
+                        )
+                      }
+                      disabled={!row.employeeId}
                       aria-label={`View attendance details for ${row.name}`}
                     >
                       <FiEye size={16} />
@@ -537,85 +541,6 @@ export default function AttendanceOverview() {
         align="center"
       />
 
-      {selectedRow ? (
-        <div
-          className={styles.modalBackdrop}
-          role="presentation"
-          onClick={() => setSelectedRow(null)}
-        >
-          <section
-            className={styles.detailsModal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="attendance-details-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className={styles.modalHeader}>
-              <h2 id="attendance-details-title">Attendance details</h2>
-              <button
-                type="button"
-                className={styles.closeButton}
-                onClick={() => setSelectedRow(null)}
-                aria-label="Close attendance details"
-              >
-                <FiX size={20} />
-              </button>
-            </div>
-            <div className={styles.modalEmployee}>
-              <EmployeeAvatar
-                name={selectedRow.name}
-                photo={getAvatarUrl(selectedRow.avatar)}
-              />
-              <div className={styles.employeeInfo}>
-                <span className={styles.name}>{selectedRow.name}</span>
-                <span className={styles.role}>{formatRole(selectedRow.role)}</span>
-              </div>
-            </div>
-            <dl className={styles.detailsGrid}>
-              <div>
-                <dt>Email</dt>
-                <dd>{selectedRow.email || "—"}</dd>
-              </div>
-              <div>
-                <dt>Device</dt>
-                <dd>
-                  {selectedRow.deviceLabel ||
-                    formatRole(selectedRow.device) ||
-                    "—"}
-                </dd>
-              </div>
-              <div>
-                <dt>IP address</dt>
-                <dd>{selectedRow.ip || "—"}</dd>
-              </div>
-              <div>
-                <dt>Login</dt>
-                <dd>
-                  {formatLoginDate(selectedRow.loginDate || selectedRow.loginAt)}{" "}
-                  {formatLoginTime(selectedRow.loginTime || selectedRow.loginAt)}
-                </dd>
-              </div>
-              <div>
-                <dt>Logout</dt>
-                <dd>
-                  {selectedRow.logoutAt || selectedRow.logoutTime
-                    ? formatLoginTime(selectedRow.logoutTime || selectedRow.logoutAt)
-                    : "—"}
-                </dd>
-              </div>
-              <div>
-                <dt>Status</dt>
-                <dd>
-                  {selectedRow.sessionOpen ??
-                  !(selectedRow.logoutAt || selectedRow.logoutTime)
-                    ? selectedRow.statusLabel || "Active"
-                    : "Logged out"}
-                </dd>
-              </div>
-            </dl>
-          </section>
-        </div>
-      ) : null}
     </section>
   );
 }
