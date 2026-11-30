@@ -237,7 +237,9 @@ const FollowUpDetails = () => {
                         {formatDate(item.follow_up_date || item.date)}
                       </strong>
 
-                      <span className="badge quotation-sent">
+                      <span
+                        className={`badge ${item.lead_status?.toLowerCase()}`}
+                      >
                         {item.lead_status || item.status || "-"}
                       </span>
                     </div>
@@ -261,105 +263,105 @@ const FollowUpDetails = () => {
         </section>
 
         {canAddFollowUp && (
-        <section className="common-table-section">
-          <div className="common-table-card p-16">
-            <div className={styles.cardHeader}>
-              <h3>Add Follow-Up</h3>
-            </div>
-
-            <form
-              className="followup-form"
-              noValidate
-              onSubmit={handleAddFollowup}
-            >
-              <div className="form-group">
-                <label htmlFor="lead_status">
-                  Lead Status <span>*</span>
-                </label>
-
-                <select
-                  id="lead_status"
-                  name="lead_status"
-                  value={leadStatus}
-                  onChange={(e) => setLeadStatus(e.target.value)}
-                  required
-                >
-                  <option value="">Select Status</option>
-
-                  {statuses.map((status) => (
-                    <option key={status} value={status}>
-                      {status}
-                    </option>
-                  ))}
-                </select>
+          <section className="common-table-section">
+            <div className="common-table-card p-16">
+              <div className={styles.cardHeader}>
+                <h3>Add Follow-Up</h3>
               </div>
 
-              <div className="form-group">
-                <label htmlFor="assigned_to">Assigned To</label>
+              <form
+                className="followup-form"
+                noValidate
+                onSubmit={handleAddFollowup}
+              >
+                <div className="form-group">
+                  <label htmlFor="lead_status">
+                    Lead Status <span>*</span>
+                  </label>
 
-                <select
-                  id="assigned_to"
-                  name="assigned_to"
-                  value={assignedTo}
-                  onChange={(e) => setAssignedTo(e.target.value)}
-                >
-                  <option value="">Select Employee</option>
+                  <select
+                    id="lead_status"
+                    name="lead_status"
+                    value={leadStatus}
+                    onChange={(e) => setLeadStatus(e.target.value)}
+                    required
+                  >
+                    <option value="">Select Status</option>
 
-                  {employees.map((employee) => (
-                    <option key={employee} value={employee}>
-                      {employee}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                    {statuses.map((status) => (
+                      <option key={status} value={status}>
+                        {status}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div className="form-group">
-                <label htmlFor="follow_up_date">
-                  Follow Up Date &amp; Time
-                </label>
+                <div className="form-group">
+                  <label htmlFor="assigned_to">Assigned To</label>
 
-                <div className="date-input">
-                  <input
-                    id="follow_up_date"
-                    type="datetime-local"
-                    name="follow_up_date"
-                    value={followUpDate}
-                    onChange={(e) => setFollowUpDate(e.target.value)}
+                  <select
+                    id="assigned_to"
+                    name="assigned_to"
+                    value={assignedTo}
+                    onChange={(e) => setAssignedTo(e.target.value)}
+                  >
+                    <option value="">Select Employee</option>
+
+                    {employees.map((employee) => (
+                      <option key={employee} value={employee}>
+                        {employee}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="follow_up_date">
+                    Follow Up Date &amp; Time
+                  </label>
+
+                  <div className="date-input">
+                    <input
+                      id="follow_up_date"
+                      type="datetime-local"
+                      name="follow_up_date"
+                      value={followUpDate}
+                      onChange={(e) => setFollowUpDate(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="follow_up_note">Note</label>
+
+                  <textarea
+                    id="follow_up_note"
+                    name="follow_up_note"
+                    placeholder="What was discussed / next step"
+                    value={followUpNote}
+                    onChange={(e) => setFollowUpNote(e.target.value)}
+                    style={{
+                      border: "1px solid #e0e4e9",
+                    }}
                   />
                 </div>
-              </div>
 
-              <div className="form-group">
-                <label htmlFor="follow_up_note">Note</label>
-
-                <textarea
-                  id="follow_up_note"
-                  name="follow_up_note"
-                  placeholder="What was discussed / next step"
-                  value={followUpNote}
-                  onChange={(e) => setFollowUpNote(e.target.value)}
-                  style={{
-                    border: "1px solid #e0e4e9",
-                  }}
-                />
-              </div>
-
-              <div className={styles.submitWrap}>
-                <button
-                  type="submit"
-                  className={styles.submitBtn}
-                  disabled={isAddingFollowup}
-                  style={{
-                    opacity: isAddingFollowup ? 0.6 : 1,
-                    cursor: isAddingFollowup ? "not-allowed" : "pointer",
-                  }}
-                >
-                  {isAddingFollowup ? "Saving..." : "Save Follow-Up"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </section>
+                <div className={styles.submitWrap}>
+                  <button
+                    type="submit"
+                    className={styles.submitBtn}
+                    disabled={isAddingFollowup}
+                    style={{
+                      opacity: isAddingFollowup ? 0.6 : 1,
+                      cursor: isAddingFollowup ? "not-allowed" : "pointer",
+                    }}
+                  >
+                    {isAddingFollowup ? "Saving..." : "Save Follow-Up"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </section>
         )}
       </div>
     </main>

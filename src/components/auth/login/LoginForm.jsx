@@ -24,6 +24,7 @@ const LoginForm = () => {
         body: {
           email: formState?.email,
           password: formState?.password,
+          source: "web",
         },
       }).unwrap();
 

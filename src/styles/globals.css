@@ -436,13 +436,14 @@ table {
 }
 
 .badge.quotation-sent,
-.sent {
+.sent,
+.send {
   background: #7764e8;
   color: #fff;
 }
 
 .badge.negotiation {
-  background: #f45176;
+  background: #f8ad0b;
   color: #fff;
 }
 
@@ -451,7 +452,6 @@ table {
   color: #fff;
 }
 
-.badge.lost,
 .not-sent {
   background: #64748b;
   color: #fff;
@@ -469,6 +469,11 @@ table {
 
 .mini-avatar.primary {
   background: var(--primary);
+}
+
+.badge.lost {
+  background: var(--danger-bg);
+  color: #fff;
 }
 
 .mini-avatar {
@@ -500,10 +505,9 @@ table {
 
 .crm-lead-table .table-head,
 .crm-lead-table .crm-lead-row {
-  grid-template-columns: 35px minmax(180px, 1.5fr) minmax(200px, 1.5fr) minmax(
-      120px,
-      0.7fr
-    ) minmax(230px, 1.2fr);
+  grid-template-columns:
+    35px minmax(180px, 1.5fr) minmax(200px, 1.5fr) minmax(120px, 0.7fr)
+    minmax(230px, 1.2fr);
   width: 100%;
   min-width: 920px;
   box-sizing: border-box;
@@ -679,10 +683,9 @@ table {
 
 .crm-quo-table .table-head,
 .crm-quo-table .crm-quo-row {
-  grid-template-columns: minmax(120px, 0.8fr) minmax(200px, 1.3fr) minmax(
-      240px,
-      1.7fr
-    ) minmax(100px, 0.6fr) minmax(200px, 1.2fr);
+  grid-template-columns:
+    minmax(120px, 0.8fr) minmax(200px, 1.3fr) minmax(240px, 1.7fr)
+    minmax(100px, 0.6fr) minmax(200px, 1.2fr);
   align-items: center;
 }
 
@@ -871,10 +874,9 @@ table {
 
 .es-quo-table .table-head,
 .es-quo-table .es-quo-row {
-  grid-template-columns: minmax(120px, 0.8fr) minmax(190px, 1.2fr) minmax(
-      240px,
-      1.6fr
-    ) 96px 96px minmax(190px, 1.1fr);
+  grid-template-columns:
+    minmax(120px, 0.8fr) minmax(190px, 1.2fr) minmax(240px, 1.6fr)
+    96px 96px minmax(190px, 1.1fr);
   align-items: center;
 }
 
