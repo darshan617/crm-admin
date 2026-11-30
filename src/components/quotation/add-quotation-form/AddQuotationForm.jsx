@@ -249,6 +249,10 @@ export default function Page() {
   const validateForm = () => {
     const newError = {};
 
+    if (!formData.lead?.value) {
+      newError.lead = "Please select a lead.";
+    }
+
     if (!formData.domain_type) {
       newError.domain_type = "Please select a domain option.";
     }
@@ -421,7 +425,6 @@ export default function Page() {
 
           <div className="form-grid">
             <div className="form-group">
-              <label></label>
               <CustomDropdown
                 label="Lead"
                 placeholder="Select Lead"
@@ -434,6 +437,9 @@ export default function Page() {
                 required
                 customHeight="43px"
               />
+              {error?.lead && (
+                <p className={styles.errorMessage}>{error.lead}</p>
+              )}
               {/* <select
                 name="lead"
                 id="dealType"

@@ -57,7 +57,7 @@ const getStatus = (value) => {
 
   const normalized = String(status).toLowerCase();
 
-  if (normalized.includes("approv")) {
+  if (normalized.includes("approve")) {
     return { label: status, type: "new" };
   }
 
@@ -72,6 +72,18 @@ const getStatus = (value) => {
     return {
       label: status,
       type: "contacted",
+    };
+  }
+  if (normalized.includes("lost")) {
+    return {
+      label: status,
+      type: "negotiation",
+    };
+  }
+  if (normalized.includes("qualified")) {
+    return {
+      label: status,
+      type: "qualified",
     };
   }
 
@@ -468,9 +480,7 @@ const Followup = () => {
     router.push(`/follow-up/follow-up-details?id=${encodeURIComponent(id)}`);
   };
 
-  const assignEmployees = Array.isArray(
-    assignOptionsResponse?.data?.employees,
-  )
+  const assignEmployees = Array.isArray(assignOptionsResponse?.data?.employees)
     ? assignOptionsResponse.data.employees
     : [];
 
@@ -496,10 +506,7 @@ const Followup = () => {
       }).unwrap();
 
       if (response?.success === false) {
-        showToast(
-          response?.message || "Unable to assign follow-ups.",
-          "error",
-        );
+        showToast(response?.message || "Unable to assign follow-ups.", "error");
         return;
       }
 
@@ -616,7 +623,9 @@ const Followup = () => {
 
           <div className={`common-table-card ${styles.followupCard}`}>
             {/* Table Header */}
-            <div className={`common-table-header crm-lead-header ${styles.followupHeader}`}>
+            <div
+              className={`common-table-header crm-lead-header ${styles.followupHeader}`}
+            >
               <div className={styles.crmLeadTitle}>
                 <p>
                   Showing{" "}
@@ -855,7 +864,7 @@ const Followup = () => {
                       </td>
                     </tr>
                   ) : (
-                    followups.map((f) => (
+                    followups?.map((f) => (
                       <tr
                         key={f.id}
                         className="crm-lead-row table-row"
@@ -1045,7 +1054,9 @@ const Followup = () => {
                         >
                           <span
                             className={styles.employeeAvatar}
-                            style={{ background: colors[index % colors.length] }}
+                            style={{
+                              background: colors[index % colors.length],
+                            }}
                           >
                             {String(employee.name || "-")
                               .trim()
