@@ -1,6 +1,14 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
-import { FiChevronDown, FiSearch, FiSliders } from "react-icons/fi";
+import {
+  FiChevronDown,
+  FiEye,
+  FiMonitor,
+  FiSearch,
+  FiSliders,
+  FiSmartphone,
+  FiX,
+} from "react-icons/fi";
 import Pagination, {
   usePageQuery,
 } from "@/common-components/pagination/Pagination";
@@ -71,27 +79,6 @@ const formatLoginTime = (value) => {
   });
 };
 
-const formatAgo = (value) => {
-  if (!value) return "";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-
-  const minutes = Math.round((Date.now() - date.getTime()) / 60000);
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) {
-    return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
-  }
-
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-
-  const days = Math.round(hours / 24);
-  if (days < 30) return `${days} day${days === 1 ? "" : "s"} ago`;
-
-  return formatLoginDate(date);
-};
-
 const pick = (...values) =>
   values.find((value) => value != null && value !== "");
 
@@ -110,6 +97,7 @@ const mapRow = (item) => {
 
   return {
     id: pick(employee?.id, item?.id, item?.employee_id),
+    sessionId: item?.session_id,
     name: pick(employee?.name, item?.employee_name, item?.name) || "—",
     avatar: pick(
       employee?.avatar_url,
@@ -120,6 +108,7 @@ const mapRow = (item) => {
     role: pick(
       employee?.role_name,
       employee?.role_label,
+      item?.role_label,
       item?.role_name,
       employee?.role,
       item?.role,
@@ -130,11 +119,24 @@ const mapRow = (item) => {
       item?.account_status,
       item?.status,
     ),
+    statusLabel: asText(
+      pick(item?.account_status_label, employee?.account_status_label),
+    ),
+    sessionOpen:
+      typeof item?.session_open === "boolean" ? item.session_open : null,
+    logoutAt: asText(pick(item?.check_out, item?.logout_at)),
+    logoutTime: asText(pick(item?.check_out, item?.logout_time)),
+    device: asText(pick(item?.device, item?.device_type)),
+    deviceLabel: asText(
+      pick(item?.device_label, item?.location_label, item?.source),
+    ),
+    email: asText(pick(employee?.email, item?.email)),
     loginAt: asText(
       pick(
         item?.logged_in_at,
         item?.login_at,
         item?.last_login_at,
+        item?.check_in,
         typeof item?.last_login === "string" ? item.last_login : "",
         login?.logged_in_at,
         login?.at,
@@ -142,19 +144,15 @@ const mapRow = (item) => {
       ),
     ),
     loginDate: asText(
-      pick(item?.login_date, item?.last_login_date, login?.date, login?.login_date),
+      pick(
+        item?.login_date,
+        item?.last_login_date,
+        login?.date,
+        login?.login_date,
+      ),
     ),
     loginTime: asText(
       pick(item?.login_time, item?.last_login_time, login?.time, login?.login_time),
-    ),
-    relative: asText(
-      pick(
-        item?.login_ago,
-        item?.last_login_human,
-        item?.time_ago,
-        login?.ago,
-        login?.human,
-      ),
     ),
     ip: asText(
       pick(item?.ip_address, item?.ip, item?.last_login_ip, login?.ip_address, login?.ip),
@@ -171,13 +169,14 @@ const unwrapAttendance = (data) => {
   const list =
     root.attendance ||
     root.attendances ||
+    root.sessions ||
     root.logins ||
     root.records ||
     root.employees ||
+    root.items ||
     root.data ||
     [];
-
-  const rows = Array.isArray(list) ? list : list?.data || [];
+  const rows = Array.isArray(list) ? list : list?.data || list?.items || [];
   const listPagination = Array.isArray(list)
     ? null
     : list?.pagination ||
@@ -303,6 +302,7 @@ export default function AttendanceOverview() {
     () => filterOptions.statuses.map(toOption).filter(Boolean),
     [filterOptions.statuses],
   );
+  const [selectedRow, setSelectedRow] = useState(null);
 
   const handleFilterChange = (key, value) => {
     setFilters((current) => ({ ...current, [key]: value }));
@@ -438,107 +438,96 @@ export default function AttendanceOverview() {
       </div>
 
       <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th className={styles.th}>Employee</th>
-              <th className={styles.th}>Role</th>
-              <th className={styles.th}>Login Date</th>
-              <th className={styles.th}>Login Time</th>
-              <th className={styles.th}>IP Address</th>
-              <th className={styles.th}>Account Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {!isReady || isUninitialized || isLoading ? (
-              <tr>
-                <td colSpan={6} className={styles.empty}>
-                  Loading attendance...
-                </td>
-              </tr>
-            ) : isError ? (
-              <tr>
-                <td colSpan={6} className={styles.empty}>
-                  {error?.data?.message || "Unable to load attendance."}
-                </td>
-              </tr>
-            ) : rows.length > 0 ? (
-              rows.map((row, index) => {
-                const hasLogin = Boolean(row.loginAt || row.loginDate || row.loginTime);
-                const statusValue = String(row.status || "").toLowerCase();
-                const statusLabel =
-                  statusOptions.find((option) => option.value === statusValue)
-                    ?.label || (statusValue ? formatRole(statusValue) : "");
-                const hasStatus = Boolean(statusLabel);
-                const dateLabel = formatLoginDate(row.loginDate || row.loginAt);
-                const timeLabel = formatLoginTime(row.loginTime || row.loginAt);
-                const agoLabel = row.relative || formatAgo(row.loginAt);
+        {!isReady || isUninitialized || isLoading ? (
+          <div className={styles.empty}>Loading attendance...</div>
+        ) : isError ? (
+          <div className={styles.empty}>
+            {error?.data?.message || "Unable to load attendance."}
+          </div>
+        ) : rows.length > 0 ? (
+          <div className={styles.attendanceList}>
+            {rows.map((row, index) => {
+              const statusValue = String(row.status || "").toLowerCase();
+              const isOpen =
+                row.sessionOpen ??
+                !(row.logoutAt || row.logoutTime || statusValue === "logged_out");
+              const statusLabel = isOpen
+                ? row.statusLabel || "Active"
+                : "Logged out";
+              const dateLabel = formatLoginDate(row.loginDate || row.loginAt);
+              const loginTime = formatLoginTime(row.loginTime || row.loginAt);
+              const logoutTime = formatLoginTime(row.logoutTime);
+              const DeviceIcon = /mobile|phone|android|ios|app/i.test(row.device)
+                ? FiSmartphone
+                : FiMonitor;
 
-                return (
-                  <tr key={row.id ?? `${row.name}-${index}`} className={styles.row}>
-                    <td className={styles.td}>
-                      <div className={styles.employee}>
-                        <EmployeeAvatar
-                          name={row.name}
-                          photo={getAvatarUrl(row.avatar)}
-                        />
-                        <span className={styles.name}>{row.name}</span>
-                      </div>
-                    </td>
-                    <td className={styles.td}>{formatRole(row.role)}</td>
-                    <td className={styles.td}>
-                      {hasLogin && dateLabel ? (
-                        dateLabel
-                      ) : (
-                        <span className={styles.muted}>—</span>
-                      )}
-                    </td>
-                    <td className={styles.td}>
-                      {hasLogin ? (
-                        <span>
-                          <span className={styles.timePrimary}>
-                            {timeLabel || "—"}
-                          </span>
-                          {agoLabel ? (
-                            <span className={styles.timeAgo}>{agoLabel}</span>
-                          ) : null}
-                        </span>
-                      ) : (
-                        <span className={styles.muted}>Never logged in</span>
-                      )}
-                    </td>
-                    <td className={styles.td}>
-                      {row.ip || <span className={styles.muted}>—</span>}
-                    </td>
-                    <td className={styles.td}>
-                      {hasStatus ? (
-                        <span
-                          className={`${styles.badge} ${
-                            statusValue === "active"
-                              ? styles.badgeActive
-                              : statusValue === "suspended"
-                                ? styles.badgeSuspended
-                                : styles.badgeInactive
-                          }`}
-                        >
-                          {statusLabel}
-                        </span>
-                      ) : (
-                        <span className={styles.muted}>—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })
-            ) : (
-              <tr>
-                <td colSpan={6} className={styles.empty}>
-                  No attendance records found.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              return (
+                <article
+                  key={row.sessionId ?? row.id ?? `${row.name}-${index}`}
+                  className={styles.attendanceRow}
+                >
+                  <div className={styles.employee}>
+                    <EmployeeAvatar
+                      name={row.name}
+                      photo={getAvatarUrl(row.avatar)}
+                    />
+                    <div className={styles.employeeInfo}>
+                      <span className={styles.name}>{row.name}</span>
+                      <span className={styles.role}>{formatRole(row.role)}</span>
+                    </div>
+                  </div>
+
+                  <div className={styles.device}>
+                    <span className={styles.deviceIcon} aria-hidden="true">
+                      <DeviceIcon size={21} />
+                    </span>
+                    <span className={styles.deviceInfo}>
+                      <span className={styles.deviceLabel}>
+                        {row.deviceLabel || "Login"}
+                      </span>
+                      <span className={styles.deviceMeta}>
+                        {row.device ? formatRole(row.device) : "—"}
+                        {row.ip ? ` · ${row.ip}` : ""}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className={styles.dataCell}>
+                    {dateLabel || <span className={styles.muted}>—</span>}
+                  </div>
+                  <div className={styles.dataCell}>
+                    {loginTime || <span className={styles.muted}>—</span>}
+                  </div>
+                  <div className={styles.dataCell}>
+                    {logoutTime || <span className={styles.muted}>—</span>}
+                  </div>
+                  <div className={styles.statusCell}>
+                    <span
+                      className={`${styles.badge} ${
+                        isOpen ? styles.badgeActive : styles.badgeLoggedOut
+                      }`}
+                    >
+                      {statusLabel}
+                    </span>
+                  </div>
+                  <div className={styles.viewCell}>
+                    <button
+                      type="button"
+                      className={styles.viewButton}
+                      onClick={() => setSelectedRow(row)}
+                      aria-label={`View attendance details for ${row.name}`}
+                    >
+                      <FiEye size={16} />
+                      View
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className={styles.empty}>No attendance records found.</div>
+        )}
       </div>
 
       <Pagination
@@ -547,6 +536,86 @@ export default function AttendanceOverview() {
         onChange={setPage}
         align="center"
       />
+
+      {selectedRow ? (
+        <div
+          className={styles.modalBackdrop}
+          role="presentation"
+          onClick={() => setSelectedRow(null)}
+        >
+          <section
+            className={styles.detailsModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="attendance-details-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className={styles.modalHeader}>
+              <h2 id="attendance-details-title">Attendance details</h2>
+              <button
+                type="button"
+                className={styles.closeButton}
+                onClick={() => setSelectedRow(null)}
+                aria-label="Close attendance details"
+              >
+                <FiX size={20} />
+              </button>
+            </div>
+            <div className={styles.modalEmployee}>
+              <EmployeeAvatar
+                name={selectedRow.name}
+                photo={getAvatarUrl(selectedRow.avatar)}
+              />
+              <div className={styles.employeeInfo}>
+                <span className={styles.name}>{selectedRow.name}</span>
+                <span className={styles.role}>{formatRole(selectedRow.role)}</span>
+              </div>
+            </div>
+            <dl className={styles.detailsGrid}>
+              <div>
+                <dt>Email</dt>
+                <dd>{selectedRow.email || "—"}</dd>
+              </div>
+              <div>
+                <dt>Device</dt>
+                <dd>
+                  {selectedRow.deviceLabel ||
+                    formatRole(selectedRow.device) ||
+                    "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>IP address</dt>
+                <dd>{selectedRow.ip || "—"}</dd>
+              </div>
+              <div>
+                <dt>Login</dt>
+                <dd>
+                  {formatLoginDate(selectedRow.loginDate || selectedRow.loginAt)}{" "}
+                  {formatLoginTime(selectedRow.loginTime || selectedRow.loginAt)}
+                </dd>
+              </div>
+              <div>
+                <dt>Logout</dt>
+                <dd>
+                  {selectedRow.logoutAt || selectedRow.logoutTime
+                    ? formatLoginTime(selectedRow.logoutTime || selectedRow.logoutAt)
+                    : "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>Status</dt>
+                <dd>
+                  {selectedRow.sessionOpen ??
+                  !(selectedRow.logoutAt || selectedRow.logoutTime)
+                    ? selectedRow.statusLabel || "Active"
+                    : "Logged out"}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      ) : null}
     </section>
   );
 }
