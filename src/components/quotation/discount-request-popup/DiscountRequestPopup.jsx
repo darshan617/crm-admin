@@ -31,7 +31,7 @@ const DiscountRequestPopup = ({ isOpen, onClose, quotation }) => {
     const value = Number(raw);
     return Number.isFinite(value) ? value : null;
   })();
-  const discountCap = maxDiscount ?? 100;
+  const discountFloor = Math.max(0, Math.min(maxDiscount ?? 0, 100));
 
   useEffect(() => {
     if (!isOpen) return;
@@ -56,22 +56,22 @@ const DiscountRequestPopup = ({ isOpen, onClose, quotation }) => {
     }
 
     const value = String(discount).trim();
-    const amount = Number(value);
+    const enteredAmount = Number(value);
 
     if (
       value === "" ||
-      !Number.isFinite(amount) ||
-      amount < 0 ||
-      amount > discountCap
+      !Number.isFinite(enteredAmount) ||
+      enteredAmount < 0 ||
+      enteredAmount > 100
     ) {
       setError(
-        maxDiscount != null
-          ? `Please enter a discount between 0 and ${maxDiscount}.`
-          : "Please enter a discount between 0 and 100.",
+        `Please enter a discount between ${discountFloor} and 100.`,
       );
       return;
     }
 
+    const amount = Math.max(discountFloor, enteredAmount);
+    if (amount !== enteredAmount) setDiscount(String(amount));
     setError("");
 
     try {
@@ -149,7 +149,7 @@ const DiscountRequestPopup = ({ isOpen, onClose, quotation }) => {
               type="number"
               name="discount"
               min="0"
-              max={discountCap}
+              max="100"
               step="0.01"
               value={discount}
               autoFocus
@@ -166,8 +166,8 @@ const DiscountRequestPopup = ({ isOpen, onClose, quotation }) => {
                   return;
                 }
 
-                if (maxDiscount != null && numericValue > maxDiscount) {
-                  setDiscount(String(maxDiscount));
+                if (numericValue > 100) {
+                  setDiscount("100");
                   if (error) setError("");
                   return;
                 }
@@ -175,10 +175,20 @@ const DiscountRequestPopup = ({ isOpen, onClose, quotation }) => {
                 setDiscount(nextValue);
                 if (error) setError("");
               }}
+              onBlur={() => {
+                if (!discount.trim()) return;
+
+                const numericValue = Number(discount);
+                if (!Number.isFinite(numericValue)) return;
+
+                if (numericValue < discountFloor) {
+                  setDiscount(String(discountFloor));
+                }
+              }}
             />
             {maxDiscount != null && (
               <p className={styles.maxDiscountHint}>
-                Max discount: {maxDiscount}%
+                Allowed discount: {discountFloor}%–100%
               </p>
             )}
             {error && <p className={styles.error}>{error}</p>}
