@@ -140,7 +140,7 @@ const Quotation = () => {
   const canCreateQuotation =
     canAdd("quotations") || canAdd("create_quotations");
   const canEditQuotation = canEdit("quotations");
-  const canSeeDiscount = canView("discount_approval");
+  const canSeeDiscount = canView("discount_status");
   const isAdminUser = loginAs === "Admin" || loginAs === "super_admin";
 
   const canRequestDiscount = canAdd("discount_approval") && !isAdminUser;
