@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -7,10 +7,18 @@ import { SIDEBAR_CHAT, SIDEBAR_SECTIONS } from "@/constants/sidebar";
 import styles from "./Sidebar.module.css";
 import usePermissions from "@/custom-hooks/permissions/usePermissions";
 import { useMonthlyTargetQuery } from "@/redux/apis/crmDeals";
+import {
+  useAttendanceStatusQuery,
+  useAttendanceUpdateMutation,
+} from "@/redux/apis/authApi";
 
 const Sidebar = ({ collapsed, onExpandSidebar }) => {
   const [manageOpen, setManageOpen] = useState(false);
   const { canView, loginAs, ready } = usePermissions();
+  const [isCheckin, setIsCheckin] = useState(null);
+  const [attendanceUpdate, { isLoading: isStatusUpdating }] =
+    useAttendanceUpdateMutation();
+  const { data } = useAttendanceStatusQuery();
   const isRestrictedTargetRole = ["admin", "super_admin"].includes(
     String(loginAs || "")
       .trim()
@@ -65,6 +73,32 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
       ? "Loading target..."
       : target?.status_text || "Target data unavailable";
 
+  useEffect(() => {
+    if (!data?.data?.can_check_in) {
+      setIsCheckin(true);
+    } else {
+      setIsCheckin(false);
+    }
+  }, [!data?.data?.can_check_in]);
+  const handleCheckin = async () => {
+    try {
+      const res = await attendanceUpdate({
+        body: {
+          action: isCheckin ? "check_out" : "check_in",
+          source: "web",
+        },
+      }).unwrap();
+
+      if (res?.success) {
+        showToast(res?.message, "success");
+      } else {
+        showToast(res?.message, "error");
+      }
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
   return (
     <aside
       id="main-sidebar"
@@ -72,6 +106,32 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
       aria-label="Main navigation"
     >
       <nav className={styles.navigation}>
+        <div className={styles.attendanceControl}>
+          <span
+            className={`${styles.attendanceStatus} ${
+              isCheckin ? styles.attendanceStatusActive : ""
+            }`}
+            aria-live="polite"
+          >
+            {isStatusUpdating
+              ? "Updating..."
+              : isCheckin === null
+                ? "Loading..."
+                : isCheckin
+                  ? "Checked In"
+                  : "Checked Out"}
+          </span>
+          <label className={styles.switch}>
+            <input
+              type="checkbox"
+              checked={Boolean(isCheckin)}
+              onChange={handleCheckin}
+              aria-label={`Check ${isCheckin ? "out" : "in"}`}
+              disabled={isCheckin === null || isStatusUpdating}
+            />
+            <span className={`${styles.slider} ${styles.round}`}></span>
+          </label>
+        </div>
         {SIDEBAR_SECTIONS?.map((section) => (
           <React.Fragment key={section?.key}>
             <span

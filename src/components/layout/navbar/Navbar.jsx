@@ -24,10 +24,7 @@ import Cookies from "js-cookie";
 import { useToast } from "@/custom-hooks/toast/ToastProvider";
 import { useRouter } from "next/router";
 import Image from "next/image";
-import {
-  useMyProfileQuery,
-  useLogoutMutation,
-} from "@/redux/apis/authApi";
+import { useMyProfileQuery, useLogoutMutation } from "@/redux/apis/authApi";
 import {
   useNotificationQuery,
   useNotificationReadMutation,
@@ -332,8 +329,10 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
                 )}
               </div>
               <div className={styles.profileInfo}>
-                <h5 className="text-capitalize">{displayName || "-"}</h5>
-                <small>{userData?.role || profile?.role_label || "-"}</small>
+                <h5 className="text-capitalize m-0">{displayName || "-"}</h5>
+                <small className="text-capitalize">
+                  {userData?.role || profile?.role_label || "-"}
+                </small>
               </div>
               <FiChevronDown
                 className={`${styles.profileArrow} ${
@@ -367,9 +366,13 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
                       <span className="text-capitalize">{nameInitial}</span>
                     )}
                   </div>
-                  <h2 className="text-capitalize">{displayName || "-"}</h2>
+                  <h2 className="text-capitalize">
+                    {displayName || "-"} (
+                    {userData?.role || profile?.role_label || "-"}){" "}
+                  </h2>
+
                   <div className={styles.profileMeta}>
-                    <span>Partner ID : {userData?.id || "-"}</span>
+                    <span>ID : {userData?.id || "-"}</span>
                     <span className={styles.adminBadge}>
                       {userData?.status || "-"}
                     </span>

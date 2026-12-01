@@ -40,6 +40,21 @@ const authApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["auth"],
     }),
+    attendanceStatus: builder.query({
+      query: () => ({
+        url: "/attendance/status",
+        method: "GET",
+      }),
+      providesTags: ["auth"],
+    }),
+    attendanceUpdate: builder.mutation({
+      query: ({ body }) => ({
+        url: "/attendance",
+        method: "POST",
+        body: body,
+      }),
+      invalidatesTags: ["auth"],
+    }),
   }),
 });
 
@@ -49,4 +64,6 @@ export const {
   useMyProfileQuery,
   useUpdateProfileMutation,
   useChanagePasswordMutation,
+  useAttendanceStatusQuery,
+  useAttendanceUpdateMutation,
 } = authApi;

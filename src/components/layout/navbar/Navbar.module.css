@@ -328,6 +328,7 @@ width: 87%;
   font-weight: 500;
   font-style: normal;
   line-height: normal;
+  text-transform: capitalize;
 }
 
 .profileMeta {
