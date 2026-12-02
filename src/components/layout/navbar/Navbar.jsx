@@ -129,7 +129,7 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
       }));
   }, [notificationData.items, readIds, dismissedIds]);
 
-  const unreadCount = notifications.filter((n) => n.unread).length;
+  const unreadCount = notifications?.filter((n) => n.unread).length;
 
   const userData = useMemo(() => {
     if (!userCookie) return {};
@@ -185,10 +185,11 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
 
     try {
       const res = await notificationDeleteMutation(body).unwrap();
+      console.log(res);
 
       if (!res?.success || !res?.data?.deleted) {
         setDismissedIds((prev) => prev.filter((x) => x !== id));
-        if (res?.message) showToast(res.message, "error");
+        if (res?.message) showToast(res.message, "success");
         return;
       }
 
@@ -458,7 +459,6 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
                   <small>{item.meta}</small>
                 </button>
 
-                {/* Bin icon: bottom-right corner of the notification */}
                 <button
                   type="button"
                   className={styles.notifDelete}

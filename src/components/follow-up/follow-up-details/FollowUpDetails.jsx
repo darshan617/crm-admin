@@ -3,7 +3,11 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import styles from "@/components/follow-up/follow-up-details/FollowUpDetails.module.css";
-import { IoArrowBack } from "react-icons/io5";
+import {
+  IoArrowBack,
+  IoCalendarClearOutline,
+  IoCallOutline,
+} from "react-icons/io5";
 import { useRouter } from "next/router";
 import {
   useAddFollowUpMutation,
@@ -11,6 +15,7 @@ import {
 } from "@/redux/apis/followUpApi";
 import { useToast } from "@/custom-hooks/toast/ToastProvider";
 import usePermissions from "@/custom-hooks/permissions/usePermissions";
+import { FiLink } from "react-icons/fi";
 
 const statuses = [
   "New",
@@ -69,6 +74,8 @@ const FollowUpDetails = () => {
 
   const [leadStatus, setLeadStatus] = useState("");
   const [assignedTo, setAssignedTo] = useState("");
+  const [followUpType, setFollowUpType] = useState("");
+  const [meetingLink, setMeetingLink] = useState("");
   const [followUpDate, setFollowUpDate] = useState("");
   const [followUpNote, setFollowUpNote] = useState("");
 
@@ -90,6 +97,8 @@ const FollowUpDetails = () => {
       const body = {
         lead_status: leadStatus,
         assigned_to: assignedTo,
+        follow_up_type: followUpType,
+        meeting_link: followUpType === "meeting" ? meetingLink : null,
         follow_up_date: followUpDate
           ? `${followUpDate.replace("T", " ")}:00`
           : null,
@@ -113,6 +122,8 @@ const FollowUpDetails = () => {
 
       setFollowUpDate("");
       setFollowUpNote("");
+      setFollowUpType("");
+      setMeetingLink("");
 
       await refetch();
     } catch (error) {
@@ -243,11 +254,56 @@ const FollowUpDetails = () => {
                         {item.lead_status || item.status || "-"}
                       </span>
                     </div>
+                    <div className="d-flex justify-content-start gap-2 align-items-center">
+                      <p>
+                        {item.assigned_to || item.assignedTo || "Unassigned"}
+                      </p>
+                      <div>
+                        {item?.follow_up_type === "meeting" ? (
+                          <span className={styles.callMeetLink}>
+                            <IoCalendarClearOutline size={12} /> Meeting
+                          </span>
+                        ) : (
+                          <span className={styles.callMeetLink}>
+                            <IoCallOutline size={12} /> Call
+                          </span>
+                        )}
+                      </div>
+                    </div>
 
-                    <p>{item.assigned_to || item.assignedTo || "Unassigned"}</p>
+                    {/* {(item.follow_up_type || item.follow_up_type_label) && (
+                      <p>
+                        Follow-up type:{" "}
+                        {item.follow_up_type_label ||
+                          item.follow_up_type ||
+                          "-"}
+                      </p>
+                    )}
+
+                    {item.meeting_link && (
+                      <p>
+                        Meeting link:{" "}
+                        <a
+                          href={item.meeting_link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {item.meeting_link}
+                        </a>
+                      </p>
+                    )} */}
 
                     {(item.follow_up_note || item.note) && (
                       <p>{item.follow_up_note || item.note}</p>
+                    )}
+
+                    {item?.follow_up_type === "meeting" && (
+                      <Link
+                        href={item?.meeting_link}
+                        className={styles.joinMeetingLink}
+                      >
+                        <FiLink /> Join Meeting
+                      </Link>
                     )}
 
                     <small>
@@ -314,6 +370,38 @@ const FollowUpDetails = () => {
                     ))}
                   </select>
                 </div>
+
+                <div className="form-group">
+                  <label htmlFor="follow_up_type">Follow Up Type</label>
+                  <select
+                    id="follow_up_type"
+                    name="follow_up_type"
+                    value={followUpType}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setFollowUpType(value);
+                      if (value !== "meeting") setMeetingLink("");
+                    }}
+                  >
+                    <option value="">Select Follow Up Type</option>
+                    <option value="call">Call</option>
+                    <option value="meeting">Meeting</option>
+                  </select>
+                </div>
+
+                {followUpType === "meeting" && (
+                  <div className="form-group">
+                    <label htmlFor="meeting_link">Meeting Link</label>
+                    <input
+                      id="meeting_link"
+                      type="text"
+                      name="meeting_link"
+                      placeholder="Enter meeting link"
+                      value={meetingLink}
+                      onChange={(e) => setMeetingLink(e.target.value)}
+                    />
+                  </div>
+                )}
 
                 <div className="form-group">
                   <label htmlFor="follow_up_date">
