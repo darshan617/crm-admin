@@ -108,7 +108,7 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
       <nav className={styles.navigation}>
         <div className={styles.attendanceControl}>
           <span
-            className={`${styles.attendanceStatus} ${
+            className={`${styles.attendanceStatus} ${styles.navLabel} ${
               isCheckin ? styles.attendanceStatusActive : ""
             }`}
             aria-live="polite"

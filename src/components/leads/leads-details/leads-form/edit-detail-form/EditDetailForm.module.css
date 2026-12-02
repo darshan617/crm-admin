@@ -87,6 +87,25 @@
     border-color: #0d74d6;
   }
 
+  .domainStatus,
+  .domainAvailable,
+  .domainRegistered {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .domainStatus {
+    color: #667085;
+  }
+
+  .domainAvailable {
+    color: #138a55;
+  }
+
+  .domainRegistered {
+    color: #d92d20;
+  }
+
   .domainSelectWrap,
   .periodSelectWrap {
     position: relative;
