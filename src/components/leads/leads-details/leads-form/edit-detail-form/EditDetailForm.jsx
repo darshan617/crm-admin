@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import styles from "@/components/leads/leads-details/leads-form/edit-detail-form/EditDetailForm.module.css";
 
 const getSelectOptions = (items, selectedValue) => {
@@ -41,9 +41,12 @@ const getSelectOptions = (items, selectedValue) => {
 const EditDetailForm = ({
   leadData = {},
   formData,
+  setFormData,
   handleFormChange,
   apiDropdownData,
   handleUpdate,
+  domainAvailable,
+  isCheckingDomain,
 }) => {
   const leadBifurcation =
     formData?.lead_specification?.lead_bifurcation || "";
@@ -61,6 +64,29 @@ const EditDetailForm = ({
     apiDropdownData?.data?.options?.lead_source,
     leadSource,
   );
+  const domainValue = String(formData?.domain?.domain || "").trim();
+  const domainStatus = domainAvailable?.data;
+
+  useEffect(() => {
+    if (!domainValue || !domainStatus) return;
+
+    const nextType =
+      domainStatus.registered && !domainStatus.available
+        ? "existing"
+        : domainStatus.available && !domainStatus.registered
+          ? "new"
+          : null;
+
+    if (nextType && nextType !== formData?.domain?.domain_type) {
+      setFormData((prev) => ({
+        ...prev,
+        domain: {
+          ...prev.domain,
+          domain_type: nextType,
+        },
+      }));
+    }
+  }, [domainStatus, domainValue, formData?.domain?.domain_type, setFormData]);
 
   return (
     <div className={styles.creditModalBox}>
@@ -600,6 +626,24 @@ const EditDetailForm = ({
                       onChange={(e) => handleFormChange(e, "domain")}
                       placeholder="example.com"
                     />
+                    {isCheckingDomain && (
+                      <small className={styles.domainStatus}>Checking domain...</small>
+                    )}
+                    {!isCheckingDomain && domainStatus && (
+                      <small
+                        className={
+                          domainStatus.registered && !domainStatus.available
+                            ? styles.domainRegistered
+                            : styles.domainAvailable
+                        }
+                      >
+                        {domainStatus.registered && !domainStatus.available
+                          ? "Domain already registered"
+                          : domainStatus.available && !domainStatus.registered
+                            ? "Domain available"
+                            : domainAvailable?.message || ""}
+                      </small>
+                    )}
                   </div>
                   <div className={styles.domainField}>
                     <label htmlFor="editDomainRenewal">Renewal Date</label>
@@ -626,6 +670,24 @@ const EditDetailForm = ({
                       onChange={(e) => handleFormChange(e, "domain")}
                       placeholder="example.com"
                     />
+                    {isCheckingDomain && (
+                      <small className={styles.domainStatus}>Checking domain...</small>
+                    )}
+                    {!isCheckingDomain && domainStatus && (
+                      <small
+                        className={
+                          domainStatus.registered && !domainStatus.available
+                            ? styles.domainRegistered
+                            : styles.domainAvailable
+                        }
+                      >
+                        {domainStatus.registered && !domainStatus.available
+                          ? "Domain already registered"
+                          : domainStatus.available && !domainStatus.registered
+                            ? "Domain available"
+                            : domainAvailable?.message || ""}
+                      </small>
+                    )}
                   </div>
                   <div className={styles.domainField}>
                     <label htmlFor="editDomainPeriod">Period</label>

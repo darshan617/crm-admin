@@ -328,6 +328,7 @@ width: 87%;
   font-weight: 500;
   font-style: normal;
   line-height: normal;
+  text-transform: capitalize;
 }
 
 .profileMeta {
@@ -526,6 +527,11 @@ width: 87%;
 .notifDelete:hover {
   background: #fff1f4;
   color: #d83254;
+}
+
+.notifEmpty {
+  text-align: center;
+  margin: 20px 0;
 }
 
 @media (max-width: 1280px) {

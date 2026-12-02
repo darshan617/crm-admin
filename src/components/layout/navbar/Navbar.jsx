@@ -24,10 +24,7 @@ import Cookies from "js-cookie";
 import { useToast } from "@/custom-hooks/toast/ToastProvider";
 import { useRouter } from "next/router";
 import Image from "next/image";
-import {
-  useMyProfileQuery,
-  useLogoutMutation,
-} from "@/redux/apis/authApi";
+import { useMyProfileQuery, useLogoutMutation } from "@/redux/apis/authApi";
 import {
   useNotificationQuery,
   useNotificationReadMutation,
@@ -132,7 +129,7 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
       }));
   }, [notificationData.items, readIds, dismissedIds]);
 
-  const unreadCount = notifications.filter((n) => n.unread).length;
+  const unreadCount = notifications?.filter((n) => n.unread).length;
 
   const userData = useMemo(() => {
     if (!userCookie) return {};
@@ -188,10 +185,11 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
 
     try {
       const res = await notificationDeleteMutation(body).unwrap();
+      console.log(res);
 
       if (!res?.success || !res?.data?.deleted) {
         setDismissedIds((prev) => prev.filter((x) => x !== id));
-        if (res?.message) showToast(res.message, "error");
+        if (res?.message) showToast(res.message, "success");
         return;
       }
 
@@ -332,8 +330,10 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
                 )}
               </div>
               <div className={styles.profileInfo}>
-                <h5 className="text-capitalize">{displayName || "-"}</h5>
-                <small>{userData?.role || profile?.role_label || "-"}</small>
+                <h5 className="text-capitalize m-0">{displayName || "-"}</h5>
+                <small className="text-capitalize">
+                  {userData?.role || profile?.role_label || "-"}
+                </small>
               </div>
               <FiChevronDown
                 className={`${styles.profileArrow} ${
@@ -367,9 +367,13 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
                       <span className="text-capitalize">{nameInitial}</span>
                     )}
                   </div>
-                  <h2 className="text-capitalize">{displayName || "-"}</h2>
+                  <h2 className="text-capitalize">
+                    {displayName || "-"} (
+                    {userData?.role || profile?.role_label || "-"}){" "}
+                  </h2>
+
                   <div className={styles.profileMeta}>
-                    <span>Partner ID : {userData?.id || "-"}</span>
+                    <span>ID : {userData?.id || "-"}</span>
                     <span className={styles.adminBadge}>
                       {userData?.status || "-"}
                     </span>
@@ -455,7 +459,6 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
                   <small>{item.meta}</small>
                 </button>
 
-                {/* Bin icon: bottom-right corner of the notification */}
                 <button
                   type="button"
                   className={styles.notifDelete}

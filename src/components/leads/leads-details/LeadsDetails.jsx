@@ -25,6 +25,7 @@ import {
   useGetSingleLeadDeatilsQuery,
   useLeadDocumentDeleteMutation,
   useUpdateLeadMutation,
+  useCheckLeadDomainQuery,
 } from "@/redux/apis/leadsApi";
 import { useToast } from "@/custom-hooks/toast/ToastProvider";
 import usePermissions from "@/custom-hooks/permissions/usePermissions";
@@ -320,6 +321,13 @@ const createLeadFormData = (leadData) => {
     follow_up_detail: {
       follow_up_date: formatDateTimeInput(leadData.follow_up_date),
       follow_up_note: leadData.follow_up_note || "",
+      follow_up_type: String(
+        leadData?.follow_up_type || leadData?.follow_up_type_label || "",
+      )
+        .trim()
+        .toLowerCase(),
+
+      meeting_link: leadData?.meeting_link || "",
     },
     document_detail: {
       document_type: "PAN Card",
@@ -440,6 +448,8 @@ export default function LeadDetail() {
       assigned_to: "",
     },
     follow_up_detail: {
+      follow_up_type: "",
+      meeting_link: "",
       follow_up_date: "",
       follow_up_note: "",
     },
@@ -470,6 +480,15 @@ export default function LeadDetail() {
     useContactandServicePlanDeleteMutation();
   const [deleteDocument, { isLoading: isDeletingDocuments }] =
     useLeadDocumentDeleteMutation();
+  const { data: domainAvailable, isLoading: isCheckingDomain } =
+    useCheckLeadDomainQuery(
+      { domain: formData?.domain?.domain },
+      {
+        skip:
+          isPopupVisible !== "add-details-popup" ||
+          !formData?.domain?.domain?.trim(),
+      },
+    );
 
   const leadData = getLeadDeatils?.data?.lead || {};
   const leadModuleKey = leadModuleKeyFromSource(leadData);
@@ -882,9 +901,22 @@ export default function LeadDetail() {
       follow_up_detail: {
         follow_up_date: formatDateTimeInput(leadData.follow_up_date),
         follow_up_note: leadData.follow_up_note || "",
+        follow_up_type: String(
+          leadData?.follow_up_type || leadData?.follow_up_type_label || "",
+        )
+          .trim()
+          .toLowerCase(),
+        meeting_link: leadData?.meeting_link || "",
       },
     }));
-  }, [leadData?.id, leadData?.follow_up_date, leadData?.follow_up_note]);
+  }, [
+    leadData?.id,
+    leadData?.follow_up_date,
+    leadData?.follow_up_note,
+    leadData?.follow_up_type,
+    leadData?.follow_up_type_label,
+    leadData?.meeting_link,
+  ]);
 
   if (!canSeeLead) return null;
 
@@ -1402,8 +1434,8 @@ export default function LeadDetail() {
 
                   {/* DOCUMENTS */}
 
-                  {leadData.document?.length > 0 ? (
-                    leadData?.document?.map((item, idx) => {
+                  {leadData.documents?.length > 0 ? (
+                    leadData?.documents?.map((item, idx) => {
                       return (
                         <div className={styles.downloadRow}>
                           <ImAttachment />
@@ -1578,6 +1610,37 @@ export default function LeadDetail() {
                     </div>
                   </div>
 
+                  {/* follow up type and meeting link */}
+                  <div className="form-group">
+                    <label htmlFor="follow_up_type">Follow Up Type</label>
+                    <select
+                      id="follow_up_type"
+                      name="follow_up_type"
+                      value={formData.follow_up_detail.follow_up_type || ""}
+                      onChange={(e) => handleFormChange(e, "follow_up_detail")}
+                    >
+                      <option value="">Select Follow Up Type</option>
+                      <option value="call">Call</option>
+                      <option value="meeting">Meeting</option>
+                    </select>
+                  </div>
+
+                  {formData.follow_up_detail.follow_up_type === "meeting" && (
+                    <div className="form-group">
+                      <label htmlFor="meeting_link">Meeting Link</label>
+                      <input
+                        id="meeting_link"
+                        type="text"
+                        name="meeting_link"
+                        placeholder="Enter meeting link"
+                        value={formData.follow_up_detail.meeting_link || ""}
+                        onChange={(e) =>
+                          handleFormChange(e, "follow_up_detail")
+                        }
+                      />
+                    </div>
+                  )}
+
                   {/* Note */}
 
                   <div className="form-group">
@@ -1619,9 +1682,9 @@ export default function LeadDetail() {
             <div className={styles.activityColumn} style={{ width: "100%" }}>
               <div className={styles.commonTableHeader}>
                 <h3>Recent Activities</h3>
-                {recentActivities.length > 0 && (
+                {/* {recentActivities.length > 0 && (
                   <span className={styles.viewAll}>View All</span>
-                )}
+                )} */}
               </div>
 
               <div className={styles.activityCard}>
@@ -1681,6 +1744,8 @@ export default function LeadDetail() {
             handleFormChange={handleFormChange}
             apiDropdownData={getLeadDeatils}
             handleUpdate={handleUpdate}
+            domainAvailable={domainAvailable}
+            isCheckingDomain={isCheckingDomain}
           />
         </CustomPopup>
       )}

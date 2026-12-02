@@ -26,6 +26,17 @@ const TABS = [
   },
 ];
 
+const normalizeLeadStatus = (status) => {
+  const normalized = String(status || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
+
+  return ["quote-send", "quote-sent", "quotation-send"].includes(normalized)
+    ? "quotation-sent"
+    : normalized;
+};
+
 const SKIP_FILTER_KEYS = new Set([
   "source",
   "page",
@@ -779,7 +790,9 @@ export default function AllLeads({
                 {/* Status */}
                 <td className={styles.statusCol}>
                   <span
-                    className={`badge ${styles.statusText} ${lead?.lead_status}`}
+                    className={`badge ${styles.statusText} ${normalizeLeadStatus(
+                      lead?.lead_status,
+                    )}`}
                   >
                     {lead?.lead_status || "-"}
                   </span>
