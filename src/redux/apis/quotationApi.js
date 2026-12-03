@@ -47,7 +47,7 @@ const quotationApi = apiSlice.injectEndpoints({
     }),
     createQuotation: builder.mutation({
       query: ({ body }) => ({
-        url: `/quotation-create`,
+        url: `/quotations/create`,
         method: "POST",
         body: body,
       }),
