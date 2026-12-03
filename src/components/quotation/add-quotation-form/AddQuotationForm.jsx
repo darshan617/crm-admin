@@ -30,9 +30,22 @@ const blankRow = () => ({
   quote_period: "",
   billing_start_date: "",
   sku: "",
-  quantity: "",
+  quantity: "1",
   rate: "",
 });
+
+const toDateInputValue = (value) => {
+  if (!value) return "";
+
+  const date = String(value).trim();
+  const dayFirstDate = date.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+
+  if (dayFirstDate) {
+    return `${dayFirstDate[3]}-${dayFirstDate[2]}-${dayFirstDate[1]}`;
+  }
+
+  return date.slice(0, 10);
+};
 
 export default function Page() {
   const { showToast } = useToast();
@@ -167,6 +180,22 @@ export default function Page() {
       (plan) => String(plan.provider_id) === String(providerId),
     );
 
+  const calculatePlanRate = (plan, quantity) => {
+    const unitRate = Number(plan?.rate ?? plan?.actual_price);
+    const quantityValue = Number(quantity);
+
+    if (
+      quantity == null ||
+      quantity === "" ||
+      !Number.isFinite(unitRate) ||
+      !Number.isFinite(quantityValue)
+    ) {
+      return "";
+    }
+
+    return unitRate * quantityValue;
+  };
+
   const onRowInput = (i, field, value) => {
     setFormData((current) => ({
       ...current,
@@ -192,7 +221,18 @@ export default function Page() {
             ...row,
             plan_id: value,
             sku: selected?.sku ?? "",
-            rate: selected?.rate ?? "",
+            rate: calculatePlanRate(selected, row.quantity),
+          };
+        }
+
+        if (field === "quantity") {
+          const selected = plansForProvider(row.provider_id).find(
+            (plan) => String(plan.id) === String(row.plan_id),
+          );
+          return {
+            ...row,
+            quantity: value,
+            rate: calculatePlanRate(selected, value),
           };
         }
 
@@ -368,8 +408,19 @@ export default function Page() {
       domain_start: leadData?.domain_start || "",
       domain_end: leadData?.domain_end || "",
       domain_rate: leadData?.domain_rate || "",
-      renewal_date: leadData?.renewal_date || "",
-      plans: leadData?.services?.length > 0 ? leadData.services : [blankRow()],
+      renewal_date: toDateInputValue(
+        leadData?.domain_renewal_date || leadData?.renewal_date,
+      ),
+      plans:
+        leadData?.services?.length > 0
+          ? leadData.services.map((service) => ({
+              ...service,
+              quantity:
+                service.quantity == null || service.quantity === ""
+                  ? "1"
+                  : service.quantity,
+            }))
+          : [blankRow()],
     }));
     setError((current) => ({
       ...current,
@@ -971,6 +1022,7 @@ export default function Page() {
                       name={pname(i, "quantity")}
                       className="qty-input"
                       min="1"
+                      step="1"
                       value={row?.quantity}
                       onChange={(e) =>
                         onRowInput(i, "quantity", e.target.value)
@@ -988,7 +1040,8 @@ export default function Page() {
                       name={pname(i, "rate")}
                       className="rate-input"
                       value={row?.rate}
-                      onChange={(e) => onRowInput(i, "rate", e.target.value)}
+                      readOnly
+                      style={{ cursor: "not-allowed" }}
                       required
                     />
                   </div>

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import styles from "@/components/dashboard/leads/Leads.module.css";
-import { LuFileDown } from "react-icons/lu";
+import { LuFileDown, LuX } from "react-icons/lu";
 import { IoMdArrowBack } from "react-icons/io";
 import { FaRegTrashAlt } from "react-icons/fa";
 import {
@@ -117,7 +117,7 @@ const Leads = () => {
         plan_id: null,
         quote_period: "",
         sku: "",
-        quantity: null,
+        quantity: 1,
         rate: "",
       },
     ],
@@ -145,6 +145,8 @@ const Leads = () => {
     },
     documents: [],
   });
+
+  console.log(formData, "🤑");
 
   const [error, setError] = useState(null);
   const validateForm = () => {
@@ -307,12 +309,11 @@ const Leads = () => {
         : e.target.value;
     const serviceSections = ["current_service_info", "our_service_plan_detail"];
     const plansByProvider = apiDropdownData?.data?.options?.plans || {};
-    const selectedPlan =
-      name === "plan_id"
-        ? Object.values(plansByProvider)
-            .flat()
-            .find((plan) => String(plan.id) === String(value))
-        : null;
+    const findPlan = (planId) =>
+      Object.values(plansByProvider)
+        .flat()
+        .find((plan) => String(plan.id) === String(planId));
+    const selectedPlan = name === "plan_id" ? findPlan(value) : null;
 
     setError((prev) => {
       if (!prev?.[name]) return prev;
@@ -327,27 +328,45 @@ const Leads = () => {
       if (Array.isArray(prev[section])) {
         return {
           ...prev,
-          [section]: prev[section].map((item, i) =>
-            i === index
-              ? {
-                  ...item,
-                  [name]: value,
-                  ...(serviceSections.includes(section) &&
-                  name === "provider_id"
-                    ? { plan_id: "", sku: "", rate: "" }
-                    : {}),
-                  ...(serviceSections.includes(section) && name === "plan_id"
-                    ? {
-                        sku: selectedPlan?.sku || selectedPlan?.slug || "",
-                        rate:
-                          selectedPlan?.rate ??
-                          selectedPlan?.actual_price ??
-                          item.rate,
-                      }
-                    : {}),
-                }
-              : item,
-          ),
+          [section]: prev[section].map((item, i) => {
+            if (i !== index) return item;
+
+            const shouldRecalculateRate =
+              section === "our_service_plan_detail" &&
+              (name === "plan_id" || name === "quantity");
+            const planForRate =
+              name === "plan_id" ? selectedPlan : findPlan(item.plan_id);
+            const quantity = name === "quantity" ? value : (item.quantity ?? 1);
+            const unitRate = Number(
+              planForRate?.rate ?? planForRate?.actual_price,
+            );
+            const calculatedRate =
+              quantity == null || quantity === "" || !Number.isFinite(unitRate)
+                ? ""
+                : unitRate * Number(quantity);
+
+            return {
+              ...item,
+              [name]: value,
+              ...(serviceSections.includes(section) && name === "provider_id"
+                ? { plan_id: "", sku: "", rate: "" }
+                : {}),
+              ...(serviceSections.includes(section) && name === "plan_id"
+                ? {
+                    sku: selectedPlan?.sku || selectedPlan?.slug || "",
+                    ...(section === "our_service_plan_detail"
+                      ? {}
+                      : {
+                          rate:
+                            selectedPlan?.rate ??
+                            selectedPlan?.actual_price ??
+                            item.rate,
+                        }),
+                  }
+                : {}),
+              ...(shouldRecalculateRate ? { rate: calculatedRate } : {}),
+            };
+          }),
         };
       }
 
@@ -517,7 +536,7 @@ const Leads = () => {
             plan_id: null,
             quote_period: "",
             sku: "",
-            quantity: null,
+            quantity: 1,
             rate: "",
           },
         ],
@@ -552,6 +571,13 @@ const Leads = () => {
         ],
       }));
     }
+  };
+
+  const handleMultipleRemove = (field, index) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: prev[field].filter((_, itemIndex) => itemIndex !== index),
+    }));
   };
 
   const handleCreateLead = async () => {
@@ -670,7 +696,7 @@ const Leads = () => {
               plan_id: null,
               quote_period: "",
               sku: "",
-              quantity: null,
+              quantity: 1,
               rate: "",
             },
           ],
@@ -1089,8 +1115,22 @@ const Leads = () => {
                 {formData?.current_service_info?.map((item, idx) => {
                   return (
                     <div className={styles.servicePanel} key={idx}>
-                      <div className={styles.servicePanelTitle}>
-                        Service {idx + 1}
+                      <div className={styles.itemHeader}>
+                        <div className={styles.servicePanelTitle}>
+                          Service {idx + 1}
+                        </div>
+                        {idx > 0 && (
+                          <button
+                            type="button"
+                            className={styles.removeItemBtn}
+                            aria-label={`Remove service ${idx + 1}`}
+                            onClick={() =>
+                              handleMultipleRemove("current_service_info", idx)
+                            }
+                          >
+                            <LuX size={16} aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
 
                       <div className={styles.serviceGrid}>
@@ -1108,9 +1148,18 @@ const Leads = () => {
                         </div>
 
                         <div className={styles.serviceField}>
-                          <label>Tizzy Service</label>
-                          <div className={styles.selectWrap}>
-                            <select
+                          <label>Service</label>
+
+                          <input
+                            type="text"
+                            name="provider_id"
+                            placeholder="Enter Service"
+                            value={item.provider_id}
+                            onChange={(e) =>
+                              handleFormChange(e, "current_service_info", idx)
+                            }
+                          />
+                          {/* <select
                               name="provider_id"
                               value={item.provider_id}
                               onChange={(e) =>
@@ -1123,14 +1172,22 @@ const Leads = () => {
                               <option value="1">Tizzy Service</option>
                               <option value="3">Google Workspace</option>
                               <option value="2">Microsoft 365</option>
-                            </select>
-                          </div>
+                            </select> */}
                         </div>
 
                         <div className={styles.serviceField}>
                           <label>Plan Name</label>
-                          <div className={styles.selectWrap}>
-                            <select
+                          {/* <div className={styles.selectWrap}> */}
+                          <input
+                            type="text"
+                            placeholder="Plan Name"
+                            name="plan_id"
+                            value={item.plan_id}
+                            onChange={(e) =>
+                              handleFormChange(e, "current_service_info", idx)
+                            }
+                          />
+                          {/* <select
                               name="plan_id"
                               value={item.plan_id}
                               onChange={(e) =>
@@ -1153,8 +1210,8 @@ const Leads = () => {
                                   {plan.name}
                                 </option>
                               ))}
-                            </select>
-                          </div>
+                            </select> */}
+                          {/* </div> */}
                         </div>
 
                         <div className={styles.serviceField}>
@@ -1393,15 +1450,20 @@ const Leads = () => {
             {formData?.our_service_plan_detail?.map((item, idx) => {
               return (
                 <div className={styles.planBox} key={idx}>
-                  <div className="plan-header">
+                  <div className={styles.itemHeader}>
                     <strong>Sr. No. {idx + 1}</strong>
-                    <button
-                      type="button"
-                      className="remove-plan"
-                      aria-label="Remove Plan"
-                    >
-                      <i data-lucide="x"></i>
-                    </button>
+                    {idx > 0 && (
+                      <button
+                        type="button"
+                        className={styles.removeItemBtn}
+                        aria-label={`Remove plan ${idx + 1}`}
+                        onClick={() =>
+                          handleMultipleRemove("our_service_plan_detail", idx)
+                        }
+                      >
+                        <LuX size={16} aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
 
                   <div className={`${styles.formGrid} ${styles.formGrid3} `}>
@@ -1495,6 +1557,8 @@ const Leads = () => {
                       <input
                         type="number"
                         name="quantity"
+                        min="1"
+                        step="1"
                         value={item.quantity ?? ""}
                         onChange={(e) =>
                           handleFormChange(e, "our_service_plan_detail", idx)
@@ -1509,9 +1573,8 @@ const Leads = () => {
                         type="text"
                         name="rate"
                         value={item.rate}
-                        onChange={(e) =>
-                          handleFormChange(e, "our_service_plan_detail", idx)
-                        }
+                        readOnly
+                        style={{ cursor: "not-allowed" }}
                       />
                     </div>
                   </div>
@@ -1535,8 +1598,22 @@ const Leads = () => {
               {formData?.additional_contact?.map((item, idx) => {
                 return (
                   <div className={styles.addContactWrapper} key={idx}>
-                    <div className="form-group" style={{ color: "#0355ac" }}>
-                      <h4>Contact Person {idx + 1}</h4>
+                    <div className={styles.itemHeader}>
+                      <h4 className={styles.contactTitle}>
+                        Contact Person {idx + 1}
+                      </h4>
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          className={styles.removeItemBtn}
+                          aria-label={`Remove contact ${idx + 1}`}
+                          onClick={() =>
+                            handleMultipleRemove("additional_contact", idx)
+                          }
+                        >
+                          <LuX size={16} aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
                     <div
                       className={`${styles.formGrid} additional-contact-grid`}
@@ -1652,7 +1729,9 @@ const Leads = () => {
 
               {/* Follow Up Date */}
               <div className="form-group">
-                <label htmlFor="follow_up_date">Follow Up Date &amp; Time</label>
+                <label htmlFor="follow_up_date">
+                  Follow Up Date &amp; Time
+                </label>
                 <div className="date-input">
                   <input
                     id="follow_up_date"
@@ -1808,6 +1887,9 @@ const Leads = () => {
                   PDF, Word, JPG, and PNG. Max size 10 MB.
                 </span>
               </button>
+              <p className="text-warning m-0 mt-1">
+                Eg: Aadhar Card, Pan Card, GST Certificate, etc{" "}
+              </p>
 
               {formData?.documents?.length > 0 && (
                 <div className={styles.uploadedStatus}>
