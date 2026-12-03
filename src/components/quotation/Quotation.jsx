@@ -143,7 +143,7 @@ const Quotation = () => {
   const canSeeDiscount = canView("discount_status");
   const isAdminUser = loginAs === "Admin" || loginAs === "super_admin";
 
-  const canRequestDiscount = canAdd("discount_approval") && !isAdminUser;
+  const canRequestDiscount = canAdd("discount_status") && !isAdminUser;
   const visibleTabs = TABS.filter(
     (tab) => tab.key !== "discount" || canSeeDiscount,
   );

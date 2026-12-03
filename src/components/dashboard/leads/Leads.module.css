@@ -183,6 +183,49 @@
   font-weight: 700;
 }
 
+.itemHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.itemHeader .servicePanelTitle {
+  margin: 0;
+}
+
+.contactTitle {
+  margin: 0;
+  color: #0355ac;
+  font-size: var(--font-size-18px);
+}
+
+.removeItemBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.removeItemBtn:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.removeItemBtn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .serviceGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -493,7 +536,7 @@
 .uploadBox {
   width: 100%;
   min-height: 100px;
-  margin-bottom: 20px;
+  margin-bottom: 0;
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -551,6 +594,7 @@
   border-radius: 4px;
   color: #555;
   font-size: var(--font-size-14px);
+  margin-bottom: 2px;
 }
 
 .uploadedStatus .fileItem button {

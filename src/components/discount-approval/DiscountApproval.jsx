@@ -473,7 +473,7 @@ const DiscountApproval = () => {
               </tr>
             </thead>
             <tbody className="table-body">
-              {isLoading ? (
+              {!router.isReady || isLoading ? (
                 <tr className="table-row">
                   <td className={styles.message}>
                     Loading discount requests...
