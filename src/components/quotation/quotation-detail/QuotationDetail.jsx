@@ -7,8 +7,12 @@ import { useRouter } from "next/router";
 import styles from "@/components/quotation/quotation-detail/QuotationDetail.module.css";
 import tizzyLogo from "@/assets/images/logo.png";
 import { LuDownload, LuPhone } from "react-icons/lu";
-import { RiGlobalLine, RiHistoryLine } from "react-icons/ri";
-import { CiMail } from "react-icons/ci";
+import {
+  RiDiscountPercentLine,
+  RiGlobalLine,
+  RiHistoryLine,
+} from "react-icons/ri";
+import { CiDiscount1, CiMail } from "react-icons/ci";
 import { MdOutlineEmail, MdOutlineTurnRight } from "react-icons/md";
 import { GoPencil } from "react-icons/go";
 import { BiChevronDown } from "react-icons/bi";
@@ -282,11 +286,12 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
               </tr>
               <tr>
                 <td></td>
-                <td colSpan={2}>
+                <td colSpan={2} className="d-flex align-items-center gap-1">
                   Discount
                   {quotation?.discount_percentage != null
                     ? ` (${quotation.discount_percentage}%)`
                     : ""}
+                  <RiDiscountPercentLine />
                 </td>
                 <td></td>
                 <td>
