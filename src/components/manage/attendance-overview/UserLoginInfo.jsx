@@ -10,14 +10,19 @@ import {
   FiUser,
   FiSliders,
 } from "react-icons/fi";
+import { CiExport } from "react-icons/ci";
 import Layout from "@/components/layout/Layout";
 import Pagination, {
   usePageQuery,
 } from "@/common-components/pagination/Pagination";
 import usePermissions from "@/custom-hooks/permissions/usePermissions";
-import { useGetEmployeeAttendanceDetailQuery } from "@/redux/apis/employeeApi";
+import {
+  useDownloadEmployeeAttendanceDetailMutation,
+  useGetEmployeeAttendanceDetailQuery,
+} from "@/redux/apis/employeeApi";
 import pageStyles from "@/pages/manage/employee/EmployeePage.module.css";
 import styles from "./UserLoginInfo.module.css";
+import { useToast } from "@/custom-hooks/toast/ToastProvider";
 
 const sidePanelItems = [
   {
@@ -128,6 +133,7 @@ function EmployeeAvatar({ name, avatar }) {
 
 export default function UserLoginInfo() {
   const router = useRouter();
+  const { showToast } = useToast();
   const { canView, ready } = usePermissions();
   const canSeeEmployees = ready && canView("employees");
   const employeeId =
@@ -153,6 +159,8 @@ export default function UserLoginInfo() {
     },
     { skip: !isReady || !employeeId || !canSeeEmployees },
   );
+  const [downloadAttendance, { isLoading: isExporting }] =
+    useDownloadEmployeeAttendanceDetailMutation();
 
   const detail = data?.data || {};
   const employee = detail.employee || {};
@@ -182,6 +190,40 @@ export default function UserLoginInfo() {
   const updateFilter = (key, value) => {
     setFilters((current) => ({ ...current, [key]: value }));
     setPage(1, { replace: true });
+  };
+
+  const handleExport = async () => {
+    try {
+      const response = await downloadAttendance({
+        employeeId,
+        from: filters.from,
+        to: filters.to,
+      }).unwrap();
+
+      if (response?.success === false || !(response?.blob instanceof Blob)) {
+        showToast(
+          response?.message || "Unable to export attendance CSV.",
+          "error",
+        );
+        return;
+      }
+
+      const url = URL.createObjectURL(response.blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = response.filename || `attendance-${employeeId}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      showToast(
+        error?.data?.message ||
+          error?.message ||
+          "Unable to export attendance CSV.",
+        "error",
+      );
+    }
   };
 
   if (!canSeeEmployees) return <Layout />;
@@ -265,6 +307,15 @@ export default function UserLoginInfo() {
                 Showing <strong>{startIndex} - {endIndex}</strong> From{" "}
                 <strong>{totalSessions}</strong> Sessions
               </p>
+              <button
+                type="button"
+                className={styles.exportButton}
+                onClick={handleExport}
+                disabled={isExporting || !employeeId}
+              >
+                <CiExport aria-hidden="true" />
+                {isExporting ? "Exporting..." : "Export CSV"}
+              </button>
             </div>
             <div className={styles.filterBar}>
               <span className={styles.filterLine} aria-hidden="true" />
