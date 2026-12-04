@@ -689,7 +689,7 @@ const Quotation = () => {
                         <LuHistory size={19} />
                         <span>History</span>
                       </Link>
-                      {approved && canEditQuotation && (
+                      {!approved && canEditQuotation && (
                         <Link
                           href={`/quotations/update-quotation?qid=${quotation.id}`}
                           className={styles.popupAction}
@@ -714,22 +714,24 @@ const Quotation = () => {
                         <span>Download</span>
                       </button>
 
-                      <button
-                        type="button"
-                        className={styles.popupAction}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setMenuPos(null);
-                          updateView({
-                            activeQuotationId: null,
-                            sendQuotationId: quotation.id,
-                            sendMode: "quotation",
-                          });
-                        }}
-                      >
-                        <LuMail size={19} />
-                        <span>Send</span>
-                      </button>
+                      {!approved && (
+                        <button
+                          type="button"
+                          className={styles.popupAction}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setMenuPos(null);
+                            updateView({
+                              activeQuotationId: null,
+                              sendQuotationId: quotation.id,
+                              sendMode: "quotation",
+                            });
+                          }}
+                        >
+                          <LuMail size={19} />
+                          <span>Send</span>
+                        </button>
+                      )}
                     </div>
 
                     {approved && (

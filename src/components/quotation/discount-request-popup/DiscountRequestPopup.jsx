@@ -59,9 +59,7 @@ const DiscountRequestPopup = ({ isOpen, onClose, quotation }) => {
       enteredAmount < discountFloor ||
       enteredAmount > 100
     ) {
-      setError(
-        `Please enter a discount between ${discountFloor} and 100.`,
-      );
+      setError(`Please enter a discount between ${discountFloor} and 100.`);
       return;
     }
 
@@ -74,8 +72,9 @@ const DiscountRequestPopup = ({ isOpen, onClose, quotation }) => {
         requested_discount: enteredAmount,
         remark: remark.trim(),
       }).unwrap();
+      console.log(response);
 
-      if (response?.status === false) {
+      if (response?.success === false) {
         showToast(
           response?.message || "Failed to send discount request",
           "error",

@@ -15,11 +15,17 @@ import {
 const Sidebar = ({ collapsed, onExpandSidebar }) => {
   const [manageOpen, setManageOpen] = useState(false);
   const { canView, loginAs, ready } = usePermissions();
+  console.log(loginAs, "loginAs");
+
   const [isCheckin, setIsCheckin] = useState(null);
   const [attendanceUpdate, { isLoading: isStatusUpdating }] =
     useAttendanceUpdateMutation();
   const { data } = useAttendanceStatusQuery();
-  const isRestrictedTargetRole = ["admin", "super_admin"].includes(
+  const isRestrictedTargetRole = [
+    "admin",
+    "super_admin",
+    "Account Manager",
+  ].includes(
     String(loginAs || "")
       .trim()
       .toLowerCase(),

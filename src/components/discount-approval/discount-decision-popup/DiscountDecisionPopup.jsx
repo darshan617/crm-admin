@@ -28,16 +28,13 @@ const DiscountDecisionPopup = ({ isOpen, onClose, request, action }) => {
       return;
     }
 
-    if (!isApprove && !rejectionReason.trim()) {
-      showToast("Please enter a reason for rejection", "error");
-      return;
-    }
-
     try {
       const response = await decideDiscountRequest({
         id: quotationId,
-        action: isApprove ? "approve" : "reject",
-        ...(!isApprove && { reason: rejectionReason.trim() }),
+        body: {
+          action: isApprove ? "approve" : "reject",
+          ...(!isApprove && { rejection_reason: rejectionReason.trim() }),
+        },
       }).unwrap();
 
       if (response?.success === false || response?.status === false) {
@@ -87,8 +84,10 @@ const DiscountDecisionPopup = ({ isOpen, onClose, request, action }) => {
         )}
 
         {!isApprove && (
-          <div className={styles.field}>
-            <label htmlFor="reason">Reason for rejection *</label>
+          <div className="mt-2">
+            <label htmlFor="reason">
+              Reason for rejection <span className="text-danger">*</span>
+            </label>
             <textarea
               id="reason"
               name="reason"
@@ -113,7 +112,7 @@ const DiscountDecisionPopup = ({ isOpen, onClose, request, action }) => {
           <button
             type="submit"
             className={isApprove ? styles.approve : styles.reject}
-            disabled={isLoading}
+            disabled={isLoading || (!isApprove && !rejectionReason)}
           >
             {isLoading
               ? isApprove
