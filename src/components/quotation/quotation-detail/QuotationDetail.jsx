@@ -7,8 +7,12 @@ import { useRouter } from "next/router";
 import styles from "@/components/quotation/quotation-detail/QuotationDetail.module.css";
 import tizzyLogo from "@/assets/images/logo.png";
 import { LuDownload, LuPhone } from "react-icons/lu";
-import { RiGlobalLine, RiHistoryLine } from "react-icons/ri";
-import { CiMail } from "react-icons/ci";
+import {
+  RiDiscountPercentLine,
+  RiGlobalLine,
+  RiHistoryLine,
+} from "react-icons/ri";
+import { CiDiscount1, CiMail } from "react-icons/ci";
 import { MdOutlineEmail, MdOutlineTurnRight } from "react-icons/md";
 import { GoPencil } from "react-icons/go";
 import { BiChevronDown } from "react-icons/bi";
@@ -257,6 +261,7 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
             <thead>
               <tr>
                 <th>SKU</th>
+                <th>Domain Name</th>
                 <th>Description</th>
                 <th>Price Per Unit </th>
                 <th>Licenses</th>
@@ -267,6 +272,9 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
               {items.map((item, index) => (
                 <tr key={index}>
                   <td>{item.sku}</td>
+                  <td>
+                    {plans[index]?.domain_name ?? quotation?.domain_name ?? "—"}
+                  </td>
                   <td>{item.description}</td>
                   <td>{formatAmount(item.pricePerUnit)}</td>
                   <td>{item.licenses}</td>
@@ -275,6 +283,7 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
               ))}
               <tr className={styles.summaryRow}>
                 <td></td>
+                <td></td>
                 <td>Sub Total</td>
                 <td></td>
                 <td>{totalLicenses}</td>
@@ -282,20 +291,20 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
               </tr>
               <tr>
                 <td></td>
-                <td colSpan={2}>
-                  Discount
+                <td></td>
+                <td colSpan={2} className="d-flex align-items-center gap-1">
+                  Discount ({quotation?.discount}%)
                   {quotation?.discount_percentage != null
                     ? ` (${quotation.discount_percentage}%)`
                     : ""}
+                  {/* <RiDiscountPercentLine /> */}
                 </td>
                 <td></td>
-                <td>
-                  {formatAmount(
-                    quotation?.discount_amount ?? quotation?.discount,
-                  )}
-                </td>
+                <td></td>
+                <td>{formatAmount(quotation?.discount_amount)}</td>
               </tr>
               <tr>
+                <td></td>
                 <td></td>
                 <td colSpan={2}>GST (18%)</td>
                 <td></td>
@@ -304,6 +313,7 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
                 </td>
               </tr>
               <tr className={styles.totalRow}>
+                <td></td>
                 <td></td>
                 <td colSpan={2}>
                   <strong>Total</strong>
@@ -328,7 +338,7 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
             This quotation is valid till{" "}
             {quotation?.valid_till || quotation?.valid_until || "—"}. All Orders
             and payments will be in favour of ‘Tizzy Cloud Computing Private
-            Limited’. Price quoted is exclusive of 18% GST. Payment term is 100%
+            Limited’. Price quoted is inclusive of 18% GST. Payment term is 100%
             Advance. Activation/Transfer/Renewal within 3-5 working days.
             License term is{" "}
             {quotation?.license_term || quotation?.quote_period || "—"}{" "}

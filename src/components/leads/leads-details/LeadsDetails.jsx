@@ -54,6 +54,8 @@ const leadModuleKeyFromSource = (lead) => {
 const displayValue = (value) =>
   value === null || value === undefined || value === "" ? "-" : value;
 
+const EMPTY_LEAD_DATA = {};
+
 const formatDate = (value) => {
   if (!value) return "-";
 
@@ -282,8 +284,8 @@ const createLeadFormData = (leadData) => {
       )
       .map((service) => ({
         domain: service.domain || "",
-        provider_id: service.provider_id || "",
-        plan_id: service.plan_id || "",
+        provider_id: service.provider_id || service.provider_name || "",
+        plan_id: service.plan_id || service.plan_name || "",
         quantity: service.quantity ?? "",
         rate: service.rate ?? "",
         renewal_date: service.renewal_date?.slice(0, 10) || "",
@@ -490,7 +492,7 @@ export default function LeadDetail() {
       },
     );
 
-  const leadData = getLeadDeatils?.data?.lead || {};
+  const leadData = getLeadDeatils?.data?.lead || EMPTY_LEAD_DATA;
   const leadModuleKey = leadModuleKeyFromSource(leadData);
   const canSeeLead = leadData?.id
     ? canView("leads") || canView(leadModuleKey)
@@ -896,27 +898,8 @@ export default function LeadDetail() {
   useEffect(() => {
     if (!leadData?.id) return;
 
-    setFormData((prev) => ({
-      ...prev,
-      follow_up_detail: {
-        follow_up_date: formatDateTimeInput(leadData.follow_up_date),
-        follow_up_note: leadData.follow_up_note || "",
-        follow_up_type: String(
-          leadData?.follow_up_type || leadData?.follow_up_type_label || "",
-        )
-          .trim()
-          .toLowerCase(),
-        meeting_link: leadData?.meeting_link || "",
-      },
-    }));
-  }, [
-    leadData?.id,
-    leadData?.follow_up_date,
-    leadData?.follow_up_note,
-    leadData?.follow_up_type,
-    leadData?.follow_up_type_label,
-    leadData?.meeting_link,
-  ]);
+    setFormData(createLeadFormData(leadData));
+  }, [leadData]);
 
   if (!canSeeLead) return null;
 
@@ -1253,11 +1236,23 @@ export default function LeadDetail() {
                         </div>
                         <div className={styles.serviceItem}>
                           <label>Service</label>
-                          <p>{displayValue(service.provider?.name)}</p>
+                          <p>
+                            {displayValue(
+                              service.provider?.name ||
+                                service.provider_name ||
+                                service.provider_id,
+                            )}
+                          </p>
                         </div>
                         <div className={styles.serviceItem}>
                           <label>Plan Name</label>
-                          <p>{displayValue(service.plan?.name)}</p>
+                          <p>
+                            {displayValue(
+                              service.plan?.name ||
+                                service.plan_name ||
+                                service.plan_id,
+                            )}
+                          </p>
                         </div>
                         <div className={styles.serviceItem}>
                           <label>Current Price</label>
@@ -1583,33 +1578,6 @@ export default function LeadDetail() {
                     </select>
                   </div>
 
-                  {/* Set Time */}
-
-                  <div className="form-group">
-                    <label>
-                      Set Time <span>*</span>
-                    </label>
-
-                    <div className="time-input">
-                      <input
-                        type="datetime-local"
-                        defaultValue={formatDateTimeInput(
-                          leadData.follow_up_date,
-                        )}
-                        name="follow_up_date"
-                        value={
-                          formData?.follow_up_detail?.follow_up_date ||
-                          leadData?.follow_up_date
-                        }
-                        onChange={(e) =>
-                          handleFormChange(e, "follow_up_detail")
-                        }
-                        placeholder="dd/mm/yy - hh:mm"
-                        disabled={!canEditLead}
-                      />
-                    </div>
-                  </div>
-
                   {/* follow up type and meeting link */}
                   <div className="form-group">
                     <label htmlFor="follow_up_type">Follow Up Type</label>
@@ -1640,6 +1608,33 @@ export default function LeadDetail() {
                       />
                     </div>
                   )}
+
+                  {/* Set Time */}
+
+                  <div className="form-group">
+                    <label>
+                      Follow Up Time <span>*</span>
+                    </label>
+
+                    <div className="time-input">
+                      <input
+                        type="datetime-local"
+                        defaultValue={formatDateTimeInput(
+                          leadData.follow_up_date,
+                        )}
+                        name="follow_up_date"
+                        value={
+                          formData?.follow_up_detail?.follow_up_date ||
+                          leadData?.follow_up_date
+                        }
+                        onChange={(e) =>
+                          handleFormChange(e, "follow_up_detail")
+                        }
+                        placeholder="dd/mm/yy - hh:mm"
+                        disabled={!canEditLead}
+                      />
+                    </div>
+                  </div>
 
                   {/* Note */}
 

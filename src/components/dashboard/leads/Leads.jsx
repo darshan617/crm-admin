@@ -622,7 +622,7 @@ const Leads = () => {
       );
 
       formData.documents.forEach((file) => {
-        formBody.append("attachments[]", file);
+        formBody.append("documents[]", file);
       });
 
       const res = await createLead({
@@ -1532,9 +1532,11 @@ const Leads = () => {
                         }
                       >
                         <option value="">Select Period</option>
-                        <option value="1">Monthly</option>
-                        <option value="2">Yearly</option>
-                        <option value="3">3 Yearly</option>
+                        {apiDropdownData?.data?.options?.quote_period?.map(
+                          (item, idx) => {
+                            return <option value={item}>{item}</option>;
+                          },
+                        )}
                       </select>
                     </div>
 

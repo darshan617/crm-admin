@@ -15,16 +15,18 @@ import {
 const Sidebar = ({ collapsed, onExpandSidebar }) => {
   const [manageOpen, setManageOpen] = useState(false);
   const { canView, loginAs, ready } = usePermissions();
+  console.log(loginAs, "loginAs");
+
   const [isCheckin, setIsCheckin] = useState(null);
   const [attendanceUpdate, { isLoading: isStatusUpdating }] =
     useAttendanceUpdateMutation();
   const { data } = useAttendanceStatusQuery();
-  const isRestrictedTargetRole = ["admin", "super_admin"].includes(
+  const canAccessMonthlyTarget = ["sales manager", "sales executive"].includes(
     String(loginAs || "")
       .trim()
       .toLowerCase(),
   );
-  const canSeeMonthlyTarget = ready && !isRestrictedTargetRole;
+  const canSeeMonthlyTarget = ready && canAccessMonthlyTarget;
   const {
     data: monthlyTargetResponse,
     isLoading: isMonthlyTargetLoading,

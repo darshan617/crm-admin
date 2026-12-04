@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import CustomPopup from "@/common-components/custom-popup/CustomPopup";
 import { useToast } from "@/custom-hooks/toast/ToastProvider";
 import { useDecideDiscountRequestMutation } from "@/redux/apis/quotationApi";
@@ -9,9 +10,15 @@ const DiscountDecisionPopup = ({ isOpen, onClose, request, action }) => {
   const { showToast } = useToast();
   const [decideDiscountRequest, { isLoading }] =
     useDecideDiscountRequestMutation();
+  const [rejectionReason, setRejectionReason] = useState("");
 
   const isApprove = action === "approve";
   const quotationId = request?.quotation_id || request?.id;
+
+  const handleClose = () => {
+    setRejectionReason("");
+    onClose?.();
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -24,7 +31,10 @@ const DiscountDecisionPopup = ({ isOpen, onClose, request, action }) => {
     try {
       const response = await decideDiscountRequest({
         id: quotationId,
-        action: isApprove ? "approve" : "reject",
+        body: {
+          action: isApprove ? "approve" : "reject",
+          ...(!isApprove && { rejection_reason: rejectionReason.trim() }),
+        },
       }).unwrap();
 
       if (response?.success === false || response?.status === false) {
@@ -41,7 +51,7 @@ const DiscountDecisionPopup = ({ isOpen, onClose, request, action }) => {
           `Discount request ${isApprove ? "approved" : "rejected"}`,
         "success",
       );
-      onClose?.();
+      handleClose();
     } catch (err) {
       showToast(
         err?.data?.message ||
@@ -56,7 +66,7 @@ const DiscountDecisionPopup = ({ isOpen, onClose, request, action }) => {
   const company = request?.company_name;
 
   return (
-    <CustomPopup isOpen={isOpen} onClose={onClose} maxWidth="440px">
+    <CustomPopup isOpen={isOpen} onClose={handleClose} maxWidth="440px">
       <form className={styles.form} onSubmit={handleSubmit}>
         <h2>{isApprove ? "Approve discount" : "Reject discount"}</h2>
 
@@ -73,11 +83,28 @@ const DiscountDecisionPopup = ({ isOpen, onClose, request, action }) => {
           </p>
         )}
 
+        {!isApprove && (
+          <div className="mt-2">
+            <label htmlFor="reason">
+              Reason for rejection <span className="text-danger">*</span>
+            </label>
+            <textarea
+              id="reason"
+              name="reason"
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              placeholder="Enter reason for rejection"
+              rows={3}
+              disabled={isLoading}
+            />
+          </div>
+        )}
+
         <div className={styles.actions}>
           <button
             type="button"
             className={styles.cancel}
-            onClick={onClose}
+            onClick={handleClose}
             disabled={isLoading}
           >
             Cancel
@@ -85,7 +112,7 @@ const DiscountDecisionPopup = ({ isOpen, onClose, request, action }) => {
           <button
             type="submit"
             className={isApprove ? styles.approve : styles.reject}
-            disabled={isLoading}
+            disabled={isLoading || (!isApprove && !rejectionReason)}
           >
             {isLoading
               ? isApprove

@@ -648,7 +648,7 @@ export default function CrmSetting() {
                 >
                   <Icon size={16} color={isActive ? "#0284c7" : "#94a3b8"} />
 
-                  <span>{label}</span>
+                  <span className="text-start">{label}</span>
                 </button>
               </li>
             );

@@ -352,7 +352,7 @@ const FollowUpDetails = () => {
                   </select>
                 </div>
 
-                <div className="form-group">
+                {/* <div className="form-group">
                   <label htmlFor="assigned_to">Assigned To</label>
 
                   <select
@@ -369,7 +369,7 @@ const FollowUpDetails = () => {
                       </option>
                     ))}
                   </select>
-                </div>
+                </div> */}
 
                 <div className="form-group">
                   <label htmlFor="follow_up_type">Follow Up Type</label>

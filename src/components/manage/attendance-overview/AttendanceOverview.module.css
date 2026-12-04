@@ -160,6 +160,35 @@
   cursor: pointer;
 }
 
+.exportButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid #0056b3;
+  border-radius: 6px;
+  background: #fff;
+  color: #0056b3;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exportButton:hover:not(:disabled) {
+  background: #eff6ff;
+}
+
+.exportButton:focus-visible {
+  outline: 2px solid #0056b3;
+  outline-offset: 2px;
+}
+
+.exportButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .chevron {
   transition: transform 0.25s ease;
 }

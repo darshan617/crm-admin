@@ -519,7 +519,7 @@ const Quotation = () => {
 
     if (isError) {
       return (
-        <tr className="table-row">
+        <tr className="table-row d-flex justify-content-center">
           <td colSpan={columnCount} role="alert">
             Unable to load quotations. Please try again.
           </td>
@@ -528,14 +528,14 @@ const Quotation = () => {
     }
     if (isLoading || isFetching) {
       return (
-        <tr className="table-row">
+        <tr className="table-row d-flex justify-content-center">
           <td colSpan={columnCount}>Loading quotations...</td>
         </tr>
       );
     }
     if (quotations.length === 0) {
       return (
-        <tr className="table-row">
+        <tr className="table-row d-flex justify-content-center">
           <td colSpan={columnCount}>No quotations found.</td>
         </tr>
       );
@@ -689,7 +689,7 @@ const Quotation = () => {
                         <LuHistory size={19} />
                         <span>History</span>
                       </Link>
-                      {approved && canEditQuotation && (
+                      {!approved && canEditQuotation && (
                         <Link
                           href={`/quotations/update-quotation?qid=${quotation.id}`}
                           className={styles.popupAction}
@@ -714,22 +714,24 @@ const Quotation = () => {
                         <span>Download</span>
                       </button>
 
-                      <button
-                        type="button"
-                        className={styles.popupAction}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setMenuPos(null);
-                          updateView({
-                            activeQuotationId: null,
-                            sendQuotationId: quotation.id,
-                            sendMode: "quotation",
-                          });
-                        }}
-                      >
-                        <LuMail size={19} />
-                        <span>Send</span>
-                      </button>
+                      {!approved && (
+                        <button
+                          type="button"
+                          className={styles.popupAction}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setMenuPos(null);
+                            updateView({
+                              activeQuotationId: null,
+                              sendQuotationId: quotation.id,
+                              sendMode: "quotation",
+                            });
+                          }}
+                        >
+                          <LuMail size={19} />
+                          <span>Send</span>
+                        </button>
+                      )}
                     </div>
 
                     {approved && (
