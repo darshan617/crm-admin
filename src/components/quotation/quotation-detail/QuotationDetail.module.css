@@ -151,7 +151,7 @@
   font-weight: 500;
   /* border-right: 1px solid #d7e6eb; */
 }
-.quotationTable th:nth-child(4) {
+.quotationTable th:nth-child(5) {
   text-align: center;
 }
 
@@ -176,7 +176,7 @@
   background: #fafafa;
 }
 
-.quotationTable td:nth-child(4) {
+.quotationTable td:nth-child(5) {
   text-align: center;
 }
 
@@ -438,7 +438,7 @@
     -webkit-overflow-scrolling: touch;
   }
   .quotationTable {
-    min-width: 620px;
+    min-width: 760px;
   }
 
   .quotationFooter {

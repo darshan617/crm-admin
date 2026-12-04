@@ -466,7 +466,9 @@ const CrmOrderView = () => {
 
             <div className={styles.span2}>
               <div className={styles.label}>Billing address</div>
-              <div className={styles.customerValue}>{deal.address || "-"}</div>
+              <div className={styles.customerValue}>
+                {deal.billing_address || "-"}
+              </div>
             </div>
           </div>
         </section>

@@ -622,7 +622,7 @@ const Leads = () => {
       );
 
       formData.documents.forEach((file) => {
-        formBody.append("attachments[]", file);
+        formBody.append("documents[]", file);
       });
 
       const res = await createLead({

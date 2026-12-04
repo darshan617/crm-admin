@@ -144,10 +144,10 @@ const quotationApi = apiSlice.injectEndpoints({
       invalidatesTags: ["quotation"],
     }),
     decideDiscountRequest: builder.mutation({
-      query: ({ id, action, reason }) => ({
+      query: ({ id, body }) => ({
         url: `/quotations/${id}/discount-request/respond`,
         method: "POST",
-        body: { action, ...(reason && { reason }) },
+        body: body,
       }),
       invalidatesTags: ["quotation"],
     }),
