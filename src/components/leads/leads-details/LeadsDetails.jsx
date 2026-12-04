@@ -54,6 +54,8 @@ const leadModuleKeyFromSource = (lead) => {
 const displayValue = (value) =>
   value === null || value === undefined || value === "" ? "-" : value;
 
+const EMPTY_LEAD_DATA = {};
+
 const formatDate = (value) => {
   if (!value) return "-";
 
@@ -490,7 +492,7 @@ export default function LeadDetail() {
       },
     );
 
-  const leadData = getLeadDeatils?.data?.lead || {};
+  const leadData = getLeadDeatils?.data?.lead || EMPTY_LEAD_DATA;
   const leadModuleKey = leadModuleKeyFromSource(leadData);
   const canSeeLead = leadData?.id
     ? canView("leads") || canView(leadModuleKey)
@@ -896,27 +898,8 @@ export default function LeadDetail() {
   useEffect(() => {
     if (!leadData?.id) return;
 
-    setFormData((prev) => ({
-      ...prev,
-      follow_up_detail: {
-        follow_up_date: formatDateTimeInput(leadData.follow_up_date),
-        follow_up_note: leadData.follow_up_note || "",
-        follow_up_type: String(
-          leadData?.follow_up_type || leadData?.follow_up_type_label || "",
-        )
-          .trim()
-          .toLowerCase(),
-        meeting_link: leadData?.meeting_link || "",
-      },
-    }));
-  }, [
-    leadData?.id,
-    leadData?.follow_up_date,
-    leadData?.follow_up_note,
-    leadData?.follow_up_type,
-    leadData?.follow_up_type_label,
-    leadData?.meeting_link,
-  ]);
+    setFormData(createLeadFormData(leadData));
+  }, [leadData]);
 
   if (!canSeeLead) return null;
 

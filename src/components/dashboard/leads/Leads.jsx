@@ -1532,9 +1532,11 @@ const Leads = () => {
                         }
                       >
                         <option value="">Select Period</option>
-                        <option value="1">Monthly</option>
-                        <option value="2">Yearly</option>
-                        <option value="3">3 Yearly</option>
+                        {apiDropdownData?.data?.options?.quote_period?.map(
+                          (item, idx) => {
+                            return <option value={item}>{item}</option>;
+                          },
+                        )}
                       </select>
                     </div>
 
