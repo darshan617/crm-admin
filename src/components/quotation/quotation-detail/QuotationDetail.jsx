@@ -287,18 +287,15 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
               <tr>
                 <td></td>
                 <td colSpan={2} className="d-flex align-items-center gap-1">
-                  Discount
+                  Discount (10%)
                   {quotation?.discount_percentage != null
                     ? ` (${quotation.discount_percentage}%)`
                     : ""}
-                  <RiDiscountPercentLine />
+                  {/* <RiDiscountPercentLine /> */}
                 </td>
                 <td></td>
-                <td>
-                  {formatAmount(
-                    quotation?.discount_amount ?? quotation?.discount,
-                  )}
-                </td>
+                <td></td>
+                <td>{quotation?.discount_amount}</td>
               </tr>
               <tr>
                 <td></td>

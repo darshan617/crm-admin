@@ -519,7 +519,7 @@ const Quotation = () => {
 
     if (isError) {
       return (
-        <tr className="table-row">
+        <tr className="table-row d-flex justify-content-center">
           <td colSpan={columnCount} role="alert">
             Unable to load quotations. Please try again.
           </td>
@@ -528,14 +528,14 @@ const Quotation = () => {
     }
     if (isLoading || isFetching) {
       return (
-        <tr className="table-row">
+        <tr className="table-row d-flex justify-content-center">
           <td colSpan={columnCount}>Loading quotations...</td>
         </tr>
       );
     }
     if (quotations.length === 0) {
       return (
-        <tr className="table-row">
+        <tr className="table-row d-flex justify-content-center">
           <td colSpan={columnCount}>No quotations found.</td>
         </tr>
       );
