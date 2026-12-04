@@ -49,7 +49,7 @@ const AddCurrentServiceForm = ({
         <div className={`${styles.formGrid} ${styles.formGrid3}`}>
           <div className="form-group">
             <label>Provider</label>
-            <select
+            {/* <select
               name="provider_id"
               id="serviceProvider"
               className="provider-select"
@@ -63,11 +63,21 @@ const AddCurrentServiceForm = ({
                   {provider.name}
                 </option>
               ))}
-            </select>
+            </select> */}
+            <input
+              type="text"
+              id="serviceProvider"
+              name="provider_id"
+              placeholder="Enter Service Provider"
+              className="provider-select"
+              value={service.provider_id ?? ""}
+              onChange={onChange}
+              required
+            />
           </div>
           <div className="form-group">
             <label>Plan</label>
-            <select
+            {/* <select
               name="plan_id"
               id="servicePlan"
               className="plan-select"
@@ -81,14 +91,24 @@ const AddCurrentServiceForm = ({
                   {plan.name}
                 </option>
               ))}
-            </select>
+            </select> */}
+            <input
+              type="text"
+              name="plan_id"
+              placeholder="Plan Name"
+              id="servicePlan"
+              className="plan-select"
+              value={service.plan_id ?? ""}
+              onChange={onChange}
+              required
+            />
           </div>
           <div
             className="form-group"
             id="servicePeriodWrap"
             style={{ display: "none" }}
           >
-            <label>Quot Period</label>
+            <label>Quote Period</label>
             <select
               name="quote_period"
               id="servicePeriod"
@@ -102,7 +122,7 @@ const AddCurrentServiceForm = ({
               <option value="Yearly">Yearly</option>
             </select>
           </div>
-          <div className="form-group">
+          {/* <div className="form-group">
             <label>SKU</label>
             <input
               type="text"
@@ -110,9 +130,8 @@ const AddCurrentServiceForm = ({
               id="serviceSku"
               className="sku-input"
               value={service.sku || ""}
-              readOnly
             />
-          </div>
+          </div> */}
           <div className="form-group">
             <label>Quantity</label>
             <input

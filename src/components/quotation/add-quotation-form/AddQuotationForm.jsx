@@ -393,6 +393,16 @@ export default function Page() {
     if (!getLeadDeatils?.data?.lead) return;
 
     const leadData = getLeadDeatils?.data?.lead;
+    const quotationServices = (Array.isArray(leadData?.services)
+      ? leadData.services
+      : []
+    ).filter(
+      (service) =>
+        service?.is_info === false ||
+        service?.is_info === 0 ||
+        service?.is_info === "0",
+    );
+
     setFormData((current) => ({
       ...current,
       company_name: leadData?.company_name || "",
@@ -412,8 +422,8 @@ export default function Page() {
         leadData?.domain_renewal_date || leadData?.renewal_date,
       ),
       plans:
-        leadData?.services?.length > 0
-          ? leadData.services.map((service) => ({
+        quotationServices.length > 0
+          ? quotationServices.map((service) => ({
               ...service,
               quantity:
                 service.quantity == null || service.quantity === ""

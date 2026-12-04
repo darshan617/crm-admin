@@ -12,9 +12,14 @@ import Pagination, {
   usePageQuery,
 } from "@/common-components/pagination/Pagination";
 import { useRouter } from "next/router";
-import { useGetEmployeeAttendanceQuery } from "@/redux/apis/employeeApi";
+import {
+  useDownloadEmployeeAttendanceMutation,
+  useGetEmployeeAttendanceQuery,
+} from "@/redux/apis/employeeApi";
 import usePermissions from "@/custom-hooks/permissions/usePermissions";
+import { useToast } from "@/custom-hooks/toast/ToastProvider";
 import styles from "./AttendanceOverview.module.css";
+import { CiExport } from "react-icons/ci";
 
 const AVATAR_TONES = ["purple", "blue", "pink", "teal", "orange", "indigo"];
 
@@ -152,10 +157,21 @@ const mapRow = (item) => {
       ),
     ),
     loginTime: asText(
-      pick(item?.login_time, item?.last_login_time, login?.time, login?.login_time),
+      pick(
+        item?.login_time,
+        item?.last_login_time,
+        login?.time,
+        login?.login_time,
+      ),
     ),
     ip: asText(
-      pick(item?.ip_address, item?.ip, item?.last_login_ip, login?.ip_address, login?.ip),
+      pick(
+        item?.ip_address,
+        item?.ip,
+        item?.last_login_ip,
+        login?.ip_address,
+        login?.ip,
+      ),
     ),
   };
 };
@@ -234,19 +250,25 @@ function EmployeeAvatar({ name, photo }) {
     );
   }
 
-  const tone = AVATAR_TONES[String(name || "?").charCodeAt(0) % AVATAR_TONES.length];
+  const tone =
+    AVATAR_TONES[String(name || "?").charCodeAt(0) % AVATAR_TONES.length];
 
   return (
     <div className={`${styles.avatar} ${styles[`avatar_${tone}`]}`}>
-      {String(name || "?").charAt(0).toUpperCase()}
+      {String(name || "?")
+        .charAt(0)
+        .toUpperCase()}
     </div>
   );
 }
 
 export default function AttendanceOverview() {
   const router = useRouter();
+  const { showToast } = useToast();
   const { canView, ready } = usePermissions();
   const canSeeEmployees = ready && canView("employees");
+  const [downloadAttendance, { isLoading: isExporting }] =
+    useDownloadEmployeeAttendanceMutation();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState({
     search: "",
@@ -278,7 +300,8 @@ export default function AttendanceOverview() {
   const showing = attendance.showing || {};
   const filterOptions = attendance.filterOptions;
 
-  const totalCount = Number(showing?.total ?? pagination?.total ?? rows.length) || 0;
+  const totalCount =
+    Number(showing?.total ?? pagination?.total ?? rows.length) || 0;
   const totalPages = pagination?.last_page || 1;
   const currentPage = pagination?.current_page || page;
   const perPage = pagination?.per_page || 10;
@@ -308,6 +331,39 @@ export default function AttendanceOverview() {
     setPage(1, { replace: true });
   };
 
+  const handleExport = async () => {
+    try {
+      const response = await downloadAttendance({
+        from: filters.from,
+        to: filters.to,
+      }).unwrap();
+
+      if (response?.success === false || !(response?.blob instanceof Blob)) {
+        showToast(
+          response?.message || "Unable to export attendance CSV.",
+          "error",
+        );
+        return;
+      }
+
+      const url = URL.createObjectURL(response.blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = response.filename || "attendance.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      showToast(
+        error?.data?.message ||
+          error?.message ||
+          "Unable to export attendance CSV.",
+        "error",
+      );
+    }
+  };
+
   if (!canSeeEmployees) return null;
 
   return (
@@ -326,7 +382,9 @@ export default function AttendanceOverview() {
           <input
             type="text"
             value={filters.search}
-            onChange={(event) => handleFilterChange("search", event.target.value)}
+            onChange={(event) =>
+              handleFilterChange("search", event.target.value)
+            }
             placeholder="Search employees"
             className={styles.searchInput}
             aria-label="Search employees"
@@ -343,77 +401,85 @@ export default function AttendanceOverview() {
         <div className={styles.filters}>
           <div className={styles.field}>
             <label htmlFor="attendance-role">Role:</label>
-          <select
-            id="attendance-role"
-            className={`${styles.select} ${filters.role ? styles.filled : ""}`}
-            value={filters.role}
-            onChange={(event) => handleFilterChange("role", event.target.value)}
-          >
-            <option value="">All roles</option>
-            {roleOptions.map((role) => (
-              <option key={role.value} value={role.value}>
-                {role.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className={styles.field}>
-          <label htmlFor="attendance-employee">Employee:</label>
-          <select
-            id="attendance-employee"
-            className={`${styles.select} ${filters.employeeId ? styles.filled : ""}`}
-            value={filters.employeeId}
-            onChange={(event) =>
-              handleFilterChange("employeeId", event.target.value)
-            }
-          >
-            <option value="">All employees</option>
-            {employeeOptions.map((employee) => (
-              <option key={employee.value} value={employee.value}>
-                {employee.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className={styles.field}>
-          <label htmlFor="attendance-status">Account Status:</label>
-          <select
-            id="attendance-status"
-            className={`${styles.select} ${filters.status ? styles.filled : ""}`}
-            value={filters.status}
-            onChange={(event) => handleFilterChange("status", event.target.value)}
-          >
-            <option value="">All statuses</option>
-            {statusOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className={styles.field}>
-          <label htmlFor="attendance-from">Login Date:</label>
-          <div className={styles.dateRow}>
-            <input
-              id="attendance-from"
-              type="date"
-              className={`${styles.dateInput} ${filters.from ? styles.filled : ""}`}
-              value={filters.from}
-              onChange={(event) => handleFilterChange("from", event.target.value)}
-              aria-label="Login date from"
-            />
-            <input
-              type="date"
-              className={`${styles.dateInput} ${filters.to ? styles.filled : ""}`}
-              value={filters.to}
-              onChange={(event) => handleFilterChange("to", event.target.value)}
-              aria-label="Login date to"
-            />
+            <select
+              id="attendance-role"
+              className={`${styles.select} ${filters.role ? styles.filled : ""}`}
+              value={filters.role}
+              onChange={(event) =>
+                handleFilterChange("role", event.target.value)
+              }
+            >
+              <option value="">All roles</option>
+              {roleOptions.map((role) => (
+                <option key={role.value} value={role.value}>
+                  {role.label}
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
+
+          <div className={styles.field}>
+            <label htmlFor="attendance-employee">Employee:</label>
+            <select
+              id="attendance-employee"
+              className={`${styles.select} ${filters.employeeId ? styles.filled : ""}`}
+              value={filters.employeeId}
+              onChange={(event) =>
+                handleFilterChange("employeeId", event.target.value)
+              }
+            >
+              <option value="">All employees</option>
+              {employeeOptions.map((employee) => (
+                <option key={employee.value} value={employee.value}>
+                  {employee.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="attendance-status">Account Status:</label>
+            <select
+              id="attendance-status"
+              className={`${styles.select} ${filters.status ? styles.filled : ""}`}
+              value={filters.status}
+              onChange={(event) =>
+                handleFilterChange("status", event.target.value)
+              }
+            >
+              <option value="">All statuses</option>
+              {statusOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="attendance-from">Login Date:</label>
+            <div className={styles.dateRow}>
+              <input
+                id="attendance-from"
+                type="date"
+                className={`${styles.dateInput} ${filters.from ? styles.filled : ""}`}
+                value={filters.from}
+                onChange={(event) =>
+                  handleFilterChange("from", event.target.value)
+                }
+                aria-label="Login date from"
+              />
+              <input
+                type="date"
+                className={`${styles.dateInput} ${filters.to ? styles.filled : ""}`}
+                value={filters.to}
+                onChange={(event) =>
+                  handleFilterChange("to", event.target.value)
+                }
+                aria-label="Login date to"
+              />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -436,6 +502,17 @@ export default function AttendanceOverview() {
         </button>
       </div>
 
+      <div className="d-flex justify-content-end mb-2">
+        <button
+          type="button"
+          className={styles.exportButton}
+          onClick={handleExport}
+          disabled={isExporting}
+        >
+          <CiExport /> Export CSV
+        </button>
+      </div>
+
       <div className={styles.tableWrap}>
         {!isReady || isUninitialized || isLoading ? (
           <div className={styles.empty}>Loading attendance...</div>
@@ -449,14 +526,20 @@ export default function AttendanceOverview() {
               const statusValue = String(row.status || "").toLowerCase();
               const isOpen =
                 row.sessionOpen ??
-                !(row.logoutAt || row.logoutTime || statusValue === "logged_out");
+                !(
+                  row.logoutAt ||
+                  row.logoutTime ||
+                  statusValue === "logged_out"
+                );
               const statusLabel = isOpen
                 ? row.statusLabel || "Active"
                 : "Logged out";
               const dateLabel = formatLoginDate(row.loginDate || row.loginAt);
               const loginTime = formatLoginTime(row.loginTime || row.loginAt);
               const logoutTime = formatLoginTime(row.logoutTime);
-              const DeviceIcon = /mobile|phone|android|ios|app/i.test(row.device)
+              const DeviceIcon = /mobile|phone|android|ios|app/i.test(
+                row.device,
+              )
                 ? FiSmartphone
                 : FiMonitor;
 
@@ -472,7 +555,9 @@ export default function AttendanceOverview() {
                     />
                     <div className={styles.employeeInfo}>
                       <span className={styles.name}>{row.name}</span>
-                      <span className={styles.role}>{formatRole(row.role)}</span>
+                      <span className={styles.role}>
+                        {formatRole(row.role)}
+                      </span>
                     </div>
                   </div>
 
@@ -540,8 +625,6 @@ export default function AttendanceOverview() {
         onChange={setPage}
         align="center"
       />
-
     </section>
   );
 }
-

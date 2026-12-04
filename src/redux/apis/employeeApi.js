@@ -1,5 +1,21 @@
 import { apiSlice } from "../apiSlice";
 
+const csvResponseHandler = (fallbackFilename) => async (response) => {
+  const contentType = response.headers.get("content-type") || "";
+
+  if (contentType.includes("application/json")) {
+    return response.json();
+  }
+
+  const disposition = response.headers.get("content-disposition") || "";
+  const filename = disposition.match(/filename="?([^";]+)"?/i)?.[1];
+
+  return {
+    blob: await response.blob(),
+    filename: filename || fallbackFilename,
+  };
+};
+
 const employeeApi = apiSlice.injectEndpoints({
   overrideExisting: true,
   endpoints: (builder) => ({
@@ -140,6 +156,34 @@ const employeeApi = apiSlice.injectEndpoints({
         { type: "employees", id: employeeId },
       ],
     }),
+    downloadEmployeeAttendance: builder.mutation({
+      query: ({ from = "", to = "" } = {}) => {
+        const params = new URLSearchParams({ export: "csv" });
+        if (from) params.set("from", from);
+        if (to) params.set("to", to);
+
+        return {
+          url: `/employees/attendance?${params.toString()}`,
+          method: "GET",
+          responseHandler: csvResponseHandler("attendance.csv"),
+        };
+      },
+    }),
+    downloadEmployeeAttendanceDetail: builder.mutation({
+      query: ({ employeeId, from = "", to = "" }) => {
+        const params = new URLSearchParams({ export: "csv" });
+        if (from) params.set("from", from);
+        if (to) params.set("to", to);
+
+        return {
+          url: `/employees/attendance/${employeeId}?${params.toString()}`,
+          method: "GET",
+          responseHandler: csvResponseHandler(
+            `attendance-${employeeId}.csv`,
+          ),
+        };
+      },
+    }),
   }),
 });
 
@@ -154,4 +198,6 @@ export const {
   useSaveEmployeePermissionsMutation,
   useGetEmployeeAttendanceQuery,
   useGetEmployeeAttendanceDetailQuery,
+  useDownloadEmployeeAttendanceMutation,
+  useDownloadEmployeeAttendanceDetailMutation,
 } = employeeApi;

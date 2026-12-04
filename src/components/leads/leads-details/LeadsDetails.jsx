@@ -282,8 +282,8 @@ const createLeadFormData = (leadData) => {
       )
       .map((service) => ({
         domain: service.domain || "",
-        provider_id: service.provider_id || "",
-        plan_id: service.plan_id || "",
+        provider_id: service.provider_id || service.provider_name || "",
+        plan_id: service.plan_id || service.plan_name || "",
         quantity: service.quantity ?? "",
         rate: service.rate ?? "",
         renewal_date: service.renewal_date?.slice(0, 10) || "",
@@ -1253,11 +1253,23 @@ export default function LeadDetail() {
                         </div>
                         <div className={styles.serviceItem}>
                           <label>Service</label>
-                          <p>{displayValue(service.provider?.name)}</p>
+                          <p>
+                            {displayValue(
+                              service.provider?.name ||
+                                service.provider_name ||
+                                service.provider_id,
+                            )}
+                          </p>
                         </div>
                         <div className={styles.serviceItem}>
                           <label>Plan Name</label>
-                          <p>{displayValue(service.plan?.name)}</p>
+                          <p>
+                            {displayValue(
+                              service.plan?.name ||
+                                service.plan_name ||
+                                service.plan_id,
+                            )}
+                          </p>
                         </div>
                         <div className={styles.serviceItem}>
                           <label>Current Price</label>

@@ -669,7 +669,7 @@ export default function CrmDeals() {
               className={styles.sendMenuButton}
               onClick={() => openInvoicePopup("tax")}
             >
-              Text Invoice
+              Tax Invoice
             </button>
           </div>,
           document.body,
