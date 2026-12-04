@@ -21,16 +21,12 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
   const [attendanceUpdate, { isLoading: isStatusUpdating }] =
     useAttendanceUpdateMutation();
   const { data } = useAttendanceStatusQuery();
-  const isRestrictedTargetRole = [
-    "admin",
-    "super_admin",
-    "Account Manager",
-  ].includes(
+  const canAccessMonthlyTarget = ["sales manager", "sales executive"].includes(
     String(loginAs || "")
       .trim()
       .toLowerCase(),
   );
-  const canSeeMonthlyTarget = ready && !isRestrictedTargetRole;
+  const canSeeMonthlyTarget = ready && canAccessMonthlyTarget;
   const {
     data: monthlyTargetResponse,
     isLoading: isMonthlyTargetLoading,

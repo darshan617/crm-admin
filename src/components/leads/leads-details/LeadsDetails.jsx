@@ -1595,33 +1595,6 @@ export default function LeadDetail() {
                     </select>
                   </div>
 
-                  {/* Set Time */}
-
-                  <div className="form-group">
-                    <label>
-                      Set Time <span>*</span>
-                    </label>
-
-                    <div className="time-input">
-                      <input
-                        type="datetime-local"
-                        defaultValue={formatDateTimeInput(
-                          leadData.follow_up_date,
-                        )}
-                        name="follow_up_date"
-                        value={
-                          formData?.follow_up_detail?.follow_up_date ||
-                          leadData?.follow_up_date
-                        }
-                        onChange={(e) =>
-                          handleFormChange(e, "follow_up_detail")
-                        }
-                        placeholder="dd/mm/yy - hh:mm"
-                        disabled={!canEditLead}
-                      />
-                    </div>
-                  </div>
-
                   {/* follow up type and meeting link */}
                   <div className="form-group">
                     <label htmlFor="follow_up_type">Follow Up Type</label>
@@ -1652,6 +1625,33 @@ export default function LeadDetail() {
                       />
                     </div>
                   )}
+
+                  {/* Set Time */}
+
+                  <div className="form-group">
+                    <label>
+                      Follow Up Time <span>*</span>
+                    </label>
+
+                    <div className="time-input">
+                      <input
+                        type="datetime-local"
+                        defaultValue={formatDateTimeInput(
+                          leadData.follow_up_date,
+                        )}
+                        name="follow_up_date"
+                        value={
+                          formData?.follow_up_detail?.follow_up_date ||
+                          leadData?.follow_up_date
+                        }
+                        onChange={(e) =>
+                          handleFormChange(e, "follow_up_detail")
+                        }
+                        placeholder="dd/mm/yy - hh:mm"
+                        disabled={!canEditLead}
+                      />
+                    </div>
+                  </div>
 
                   {/* Note */}
 
