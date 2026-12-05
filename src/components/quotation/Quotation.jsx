@@ -638,7 +638,9 @@ const Quotation = () => {
                   </div>
                   <h6 className="m-0">{assignee}</h6>
                 </div>
-                <small>{getFollowUp(quotation) || " "}</small>
+                <small>
+                  Follow up on <strong>{getFollowUp(quotation) || " "}</strong>
+                </small>
               </div>
 
               <div
