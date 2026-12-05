@@ -959,6 +959,7 @@ const Followup = () => {
               total={total}
               perPage={perPage}
               lastPage={lastPage}
+              hideOnSinglePage={false}
               onChange={handlePageChange}
               disabled={isLoading || isFetching}
             />

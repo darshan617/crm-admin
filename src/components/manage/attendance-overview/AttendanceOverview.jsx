@@ -624,6 +624,7 @@ export default function AttendanceOverview() {
         totalPages={totalPages}
         onChange={setPage}
         align="center"
+        hideOnSinglePage={false}
       />
     </section>
   );
