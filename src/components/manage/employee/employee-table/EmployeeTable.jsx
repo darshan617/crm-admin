@@ -399,6 +399,7 @@ export default function EmployeeTable({ from = "", to = "", onSummary }) {
         totalPages={totalPages}
         onChange={setPage}
         align="center"
+        hideOnSinglePage={false}
       />
     </section>
   );

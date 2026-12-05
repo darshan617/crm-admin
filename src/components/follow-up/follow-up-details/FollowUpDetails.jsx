@@ -299,7 +299,7 @@ const FollowUpDetails = () => {
 
                     {item?.follow_up_type === "meeting" && (
                       <Link
-                        href={item?.meeting_link}
+                        href={item?.meeting_link || "#"}
                         className={styles.joinMeetingLink}
                       >
                         <FiLink /> Join Meeting
