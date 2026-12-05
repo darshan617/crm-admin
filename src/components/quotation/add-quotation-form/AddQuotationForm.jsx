@@ -97,6 +97,17 @@ export default function Page() {
     },
     { skip: !canCreateQuotation || formData?.lead === "" },
   );
+  const providers = ddData?.data?.providers ?? [];
+  const selectedProviderIndex = formData.plans.findIndex(
+    (row) =>
+      row.provider_id !== null &&
+      row.provider_id !== undefined &&
+      row.provider_id !== "",
+  );
+  const selectedProviderId =
+    selectedProviderIndex >= 0
+      ? formData.plans[selectedProviderIndex].provider_id
+      : null;
 
   const maxDiscount = (() => {
     const raw = ddData?.data?.max_discount;
@@ -197,48 +208,55 @@ export default function Page() {
   };
 
   const onRowInput = (i, field, value) => {
-    setFormData((current) => ({
-      ...current,
-      plans: current.plans.map((row, idx) => {
-        if (idx !== i) return row;
+    setFormData((current) => {
+      if (field === "provider_id") {
+        return {
+          ...current,
+          plans: current.plans.map((row) => {
+            const stillValid = plansForProvider(value).some(
+              (plan) => String(plan.id) === String(row.plan_id),
+            );
+            return {
+              ...row,
+              provider_id: value,
+              ...(stillValid ? {} : { plan_id: "", sku: "", rate: "" }),
+            };
+          }),
+        };
+      }
 
-        if (field === "provider_id") {
-          const stillValid = plansForProvider(value).some(
-            (plan) => String(plan.id) === String(row.plan_id),
-          );
-          return {
-            ...row,
-            provider_id: value,
-            ...(stillValid ? {} : { plan_id: "", sku: "", rate: "" }),
-          };
-        }
+      return {
+        ...current,
+        plans: current.plans.map((row, idx) => {
+          if (idx !== i) return row;
 
-        if (field === "plan_id") {
-          const selected = plansForProvider(row.provider_id).find(
-            (plan) => String(plan.id) === String(value),
-          );
-          return {
-            ...row,
-            plan_id: value,
-            sku: selected?.sku ?? "",
-            rate: calculatePlanRate(selected, row.quantity),
-          };
-        }
+          if (field === "plan_id") {
+            const selected = plansForProvider(row.provider_id).find(
+              (plan) => String(plan.id) === String(value),
+            );
+            return {
+              ...row,
+              plan_id: value,
+              sku: selected?.sku ?? "",
+              rate: calculatePlanRate(selected, row.quantity),
+            };
+          }
 
-        if (field === "quantity") {
-          const selected = plansForProvider(row.provider_id).find(
-            (plan) => String(plan.id) === String(row.plan_id),
-          );
-          return {
-            ...row,
-            quantity: value,
-            rate: calculatePlanRate(selected, value),
-          };
-        }
+          if (field === "quantity") {
+            const selected = plansForProvider(row.provider_id).find(
+              (plan) => String(plan.id) === String(row.plan_id),
+            );
+            return {
+              ...row,
+              quantity: value,
+              rate: calculatePlanRate(selected, value),
+            };
+          }
 
-        return { ...row, [field]: value };
-      }),
-    }));
+          return { ...row, [field]: value };
+        }),
+      };
+    });
     setError((current) => ({
       ...current,
       plans: null,
@@ -247,10 +265,19 @@ export default function Page() {
   };
   const addPlan = (e) => {
     e.preventDefault();
-    setFormData((current) => ({
-      ...current,
-      plans: [...current.plans, blankRow()],
-    }));
+    setFormData((current) => {
+      const providerId =
+        current.plans.find(
+          (row) =>
+            row.provider_id !== null &&
+            row.provider_id !== undefined &&
+            row.provider_id !== "",
+        )?.provider_id ?? "";
+      return {
+        ...current,
+        plans: [...current.plans, { ...blankRow(), provider_id: providerId }],
+      };
+    });
   };
 
   const removePlan = (i) =>
@@ -333,6 +360,20 @@ export default function Page() {
 
     if (!formData.plans || formData.plans.length === 0) {
       newError.plans = "Please add at least one plan.";
+    } else if (
+      new Set(
+        formData.plans
+          .map((plan) => plan.provider_id)
+          .filter(
+            (providerId) =>
+              providerId !== null &&
+              providerId !== undefined &&
+              providerId !== "",
+          )
+          .map(String),
+      ).size > 1
+    ) {
+      newError.plans = "Please use the same provider for all plans.";
     } else if (
       !formData.plans.every(
         (plan) =>
@@ -892,6 +933,11 @@ export default function Page() {
             </button>
           </div>
 
+          <p className={styles.providerNote} role="note">
+            Note: Multiple plans can be added, but all must be from the same
+            provider.
+          </p>
+
           <div id="plansWrapper" className={styles.stackList}>
             {plans?.map((row, i) => (
               <div className={styles.planBox} key={i}>
@@ -934,13 +980,30 @@ export default function Page() {
                       className="form-control provider-select"
                       name={pname(i, "provider_id")}
                       value={row?.provider_id}
+                      disabled={
+                        selectedProviderIndex >= 0 &&
+                        i !== selectedProviderIndex &&
+                        row?.provider_id !== null &&
+                        row?.provider_id !== undefined &&
+                        row?.provider_id !== "" &&
+                        String(row?.provider_id) ===
+                          String(selectedProviderId)
+                      }
                       onChange={(e) =>
                         onRowInput(i, "provider_id", e.target.value)
                       }
                       required
                     >
                       <option value="">Select Provider</option>
-                      {ddData?.data?.providers?.map((p) => (
+                      {(selectedProviderIndex >= 0 &&
+                      i !== selectedProviderIndex
+                        ? providers.filter(
+                            (p) =>
+                              String(p?.id) === String(selectedProviderId) ||
+                              String(p?.id) === String(row?.provider_id),
+                          )
+                        : providers
+                      ).map((p) => (
                         <option key={p?.id} value={p?.id}>
                           {p?.name}
                         </option>

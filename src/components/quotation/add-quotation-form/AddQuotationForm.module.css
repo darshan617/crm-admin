@@ -169,6 +169,13 @@
   cursor: pointer;
 }
 
+.providerNote {
+  margin: 0 0 14px;
+  color: #667085;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .planHeader {
   display: flex;
   justify-content: space-between;
