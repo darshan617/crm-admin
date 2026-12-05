@@ -371,13 +371,14 @@ export default function CrmDeals() {
             </div>
 
             <form
-              className="table-search"
+              className="table-search "
               onSubmit={(event) => {
                 event.preventDefault();
                 applySearch(searchInput);
               }}
             >
               <input
+                className="w-100"
                 type="text"
                 name="search"
                 value={searchInput}
@@ -637,6 +638,7 @@ export default function CrmDeals() {
             total={total}
             perPage={perPage}
             lastPage={pagination.last_page}
+            hideOnSinglePage={false}
             onChange={setPage}
           />
         </div>

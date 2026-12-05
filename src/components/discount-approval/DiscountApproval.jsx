@@ -658,6 +658,7 @@ const DiscountApproval = () => {
               total={total}
               perPage={resolvedPerPage}
               lastPage={lastPage}
+              hideOnSinglePage={false}
               onChange={(nextPage) => updateQuery({ page_no: nextPage })}
               disabled={isLoading || isFetching}
             />

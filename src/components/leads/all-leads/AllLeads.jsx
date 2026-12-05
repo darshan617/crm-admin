@@ -839,6 +839,7 @@ export default function AllLeads({
           total={total}
           perPage={perPage}
           lastPage={paginationData.last_page}
+          hideOnSinglePage={false}
           onChange={onPageChange}
         />
 
