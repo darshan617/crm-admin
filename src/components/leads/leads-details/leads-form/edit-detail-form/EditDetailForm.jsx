@@ -1,19 +1,30 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import styles from "@/components/leads/leads-details/leads-form/edit-detail-form/EditDetailForm.module.css";
+import { useCheckGstMutation } from "@/redux/apis/leadsApi";
+
+const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+
+const pickFilledFields = (source, keys) =>
+  keys.reduce((picked, key) => {
+    const value = source?.[key];
+    if (value == null || String(value).trim() === "") return picked;
+    picked[key] = String(value).trim();
+    return picked;
+  }, {});
 
 const getSelectOptions = (items, selectedValue) => {
   const options = (Array.isArray(items) ? items : [])
     .map((item) => {
       const value =
         typeof item === "object" && item !== null
-          ? item.name ?? item.label ?? item.value ?? item.id
+          ? (item.name ?? item.label ?? item.value ?? item.id)
           : item;
 
       if (value === null || value === undefined || value === "") return null;
 
       const label =
         typeof item === "object" && item !== null
-          ? item.label ?? item.name ?? item.value ?? item.id
+          ? (item.label ?? item.name ?? item.value ?? item.id)
           : item;
 
       return { value: String(value), label: String(label) };
@@ -48,14 +59,15 @@ const EditDetailForm = ({
   domainAvailable,
   isCheckingDomain,
 }) => {
-  const leadBifurcation =
-    formData?.lead_specification?.lead_bifurcation || "";
+  const leadBifurcation = formData?.lead_specification?.lead_bifurcation || "";
   const leadSource = formData?.lead_specification?.lead_source || "";
   const domainType = formData?.domain?.domain_type || "no-domain";
   const domainPeriodOptions = getSelectOptions(
     apiDropdownData?.data?.options?.domain_period,
     formData?.domain?.domain_period,
   );
+  const [checkGst, { isLoading: isCheckingGst }] = useCheckGstMutation();
+  const [gstStatus, setGstStatus] = useState(null);
   const bifurcationOptions = getSelectOptions(
     apiDropdownData?.data?.options?.lead_bifurcation,
     leadBifurcation,
@@ -66,6 +78,86 @@ const EditDetailForm = ({
   );
   const domainValue = String(formData?.domain?.domain || "").trim();
   const domainStatus = domainAvailable?.data;
+
+  const verifyGstin = async (value) => {
+    const gstin = String(value || "")
+      .trim()
+      .toUpperCase();
+    setGstStatus(null);
+
+    if (!GSTIN_REGEX.test(gstin)) {
+      setGstStatus({
+        type: "error",
+        message: "Invalid GSTIN. Enter a valid 15-character GSTIN.",
+      });
+      return;
+    }
+
+    try {
+      const response = await checkGst({ body: { gstin } }).unwrap();
+      const gst = response?.data;
+
+      if (response?.success === false || !gst || gst.valid === false) {
+        setGstStatus({
+          type: "error",
+          message: response?.message || "GSTIN is not valid.",
+        });
+        return;
+      }
+
+      const customerPatch = pickFilledFields(gst, ["company_name"]);
+      const addressPatch = pickFilledFields(gst, [
+        "mailing_address",
+        "country",
+        "state",
+        "city",
+        "pincode",
+      ]);
+      if (!addressPatch.mailing_address && gst.company_address) {
+        addressPatch.mailing_address = String(gst.company_address).trim();
+      }
+
+      setFormData((prev) => ({
+        ...prev,
+        customer_detail: {
+          ...prev.customer_detail,
+          ...customerPatch,
+        },
+        address_information: {
+          ...prev.address_information,
+          ...addressPatch,
+        },
+      }));
+
+      setGstStatus({
+        type: "success",
+        message: gst.gst_status
+          ? `GSTIN is valid (${gst.gst_status})`
+          : response?.message || "GSTIN is valid.",
+      });
+    } catch (error) {
+      const fieldError = error?.data?.errors?.gstin;
+      setGstStatus({
+        type: "error",
+        message:
+          (Array.isArray(fieldError) ? fieldError.join(" ") : fieldError) ||
+          error?.data?.message ||
+          "Unable to verify GSTIN.",
+      });
+    }
+  };
+
+  const handleGstinChange = (event) => {
+    event.target.value = event.target.value
+      .toUpperCase()
+      .replace(/[^0-9A-Z]/g, "");
+    setGstStatus(null);
+    handleFormChange(event, "customer_detail");
+
+    if (event.target.value.length === 15) {
+      verifyGstin(event.target.value);
+    }
+  };
 
   useEffect(() => {
     if (!domainValue || !domainStatus) return;
@@ -423,18 +515,24 @@ const EditDetailForm = ({
               name="gstin"
               id="editGstin"
               value={formData?.customer_detail?.gstin || ""}
-              onChange={(e) => handleFormChange(e, "customer_detail")}
+              onChange={handleGstinChange}
+              placeholder="27ABCDE1234F1Z5"
               maxLength="15"
             />
 
-            <div
-              id="editGstStatus"
-              style={{
-                fontSize: "13px",
-                marginTop: "6px",
-                fontWeight: 600,
-              }}
-            ></div>
+            {(isCheckingGst || gstStatus) && (
+              <small
+                style={{
+                  display: "block",
+                  color: gstStatus?.type === "error" ? "#d92d20" : "#138a55",
+                  fontSize: "13px",
+                  marginTop: "6px",
+                  fontWeight: 600,
+                }}
+              >
+                {isCheckingGst ? "Verifying GSTIN..." : gstStatus?.message}
+              </small>
+            )}
           </div>
 
           <div className="form-group">
@@ -446,21 +544,17 @@ const EditDetailForm = ({
               onChange={(e) => handleFormChange(e, "lead_specification")}
             >
               <option value="">Select Employee</option>
-              {!["Darshan Bane", "Janvi Singh", "Pratik V"].includes(
-                formData?.lead_specification?.assigned_to,
-              ) &&
-                formData?.lead_specification?.assigned_to && (
-                  <option value={formData.lead_specification.assigned_to}>
-                    {formData.lead_specification.assigned_to}
+              {apiDropdownData?.data?.options?.assignees?.map((item, idx) => {
+                return (
+                  <option key={item || idx} value={item}>
+                    {item}
                   </option>
-                )}
-              <option value="Darshan Bane">Darshan Bane</option>
-              <option value="Janvi Singh">Janvi Singh</option>
-              <option value="Pratik V">Pratik V</option>
+                );
+              })}
             </select>
           </div>
 
-          <div className="form-group">
+          {/* <div className="form-group">
             <label>Lead Priority</label>
 
             <select
@@ -533,7 +627,7 @@ const EditDetailForm = ({
                 </option>
               ))}
             </select>
-          </div>
+          </div> */}
 
           <div className="form-group full-width">
             <label>Mailing Address</label>
@@ -627,7 +721,9 @@ const EditDetailForm = ({
                       placeholder="example.com"
                     />
                     {isCheckingDomain && (
-                      <small className={styles.domainStatus}>Checking domain...</small>
+                      <small className={styles.domainStatus}>
+                        Checking domain...
+                      </small>
                     )}
                     {!isCheckingDomain && domainStatus && (
                       <small
@@ -671,7 +767,9 @@ const EditDetailForm = ({
                       placeholder="example.com"
                     />
                     {isCheckingDomain && (
-                      <small className={styles.domainStatus}>Checking domain...</small>
+                      <small className={styles.domainStatus}>
+                        Checking domain...
+                      </small>
                     )}
                     {!isCheckingDomain && domainStatus && (
                       <small
