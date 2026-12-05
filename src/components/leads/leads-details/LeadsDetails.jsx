@@ -537,34 +537,51 @@ export default function LeadDetail() {
           : Number(e.target.value)
         : e.target.value;
     const serviceSections = ["current_service_info", "our_service_plan_detail"];
+    const plans = Object.values(getLeadDeatils?.data?.options?.plans || {}).flat();
+    const findPlan = (planId) =>
+      plans.find((plan) => String(plan.id) === String(planId));
     const selectedPlan =
-      stateField === "plan_id"
-        ? Object.values(getLeadDeatils?.data?.options?.plans || {})
-            .flat()
-            .find((plan) => String(plan.id) === String(value))
-        : null;
+      stateField === "plan_id" ? findPlan(value) : null;
 
     setFormData((prev) => {
       // Handle array sections
       if (Array.isArray(prev[section])) {
         return {
           ...prev,
-          [section]: prev[section].map((item, i) =>
-            i === index
-              ? {
-                  ...item,
-                  [stateField]: value,
-                  ...(serviceSections.includes(section) &&
-                  stateField === "provider_id"
-                    ? { plan_id: "", sku: "" }
-                    : {}),
-                  ...(serviceSections.includes(section) &&
-                  stateField === "plan_id"
-                    ? { sku: selectedPlan?.sku || selectedPlan?.slug || "" }
-                    : {}),
-                }
-              : item,
-          ),
+          [section]: prev[section].map((item, i) => {
+            if (i !== index) return item;
+
+            const shouldRecalculateRate =
+              section === "our_service_plan_detail" &&
+              (stateField === "plan_id" || stateField === "quantity");
+            const planForRate =
+              stateField === "plan_id" ? selectedPlan : findPlan(item.plan_id);
+            const quantity =
+              stateField === "quantity" ? value : (item.quantity ?? 1);
+            const unitRate = Number(
+              planForRate?.rate ?? planForRate?.actual_price,
+            );
+            const calculatedRate =
+              quantity == null ||
+              quantity === "" ||
+              !Number.isFinite(unitRate)
+                ? ""
+                : unitRate * Number(quantity);
+
+            return {
+              ...item,
+              [stateField]: value,
+              ...(serviceSections.includes(section) &&
+              stateField === "provider_id"
+                ? { plan_id: "", sku: "", rate: "" }
+                : {}),
+              ...(serviceSections.includes(section) &&
+              stateField === "plan_id"
+                ? { sku: selectedPlan?.sku || selectedPlan?.slug || "" }
+                : {}),
+              ...(shouldRecalculateRate ? { rate: calculatedRate } : {}),
+            };
+          }),
         };
       }
 

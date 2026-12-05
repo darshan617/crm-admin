@@ -43,6 +43,8 @@
 .customerInfo :global(.followup-form) textarea {
   min-height: 90px;
   resize: vertical;
+  border: 1px solid #e7e9eb;
+  border-radius: 8px;
 }
 
 /* ---------- Cards ---------- */
