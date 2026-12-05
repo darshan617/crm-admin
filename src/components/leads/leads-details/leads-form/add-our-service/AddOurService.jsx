@@ -15,6 +15,31 @@ const AddOurService = ({
   const providers = apiDropdownData?.data?.options?.providers || [];
   const quote_period = apiDropdownData?.data?.options?.quote_period;
   const service = formData?.[formSection]?.[formIndex] || {};
+  const services = formData?.[formSection] || [];
+  const selectedProviderIndex = services.findIndex(
+    (item) =>
+      item.provider_id !== null &&
+      item.provider_id !== undefined &&
+      item.provider_id !== "",
+  );
+  const selectedProviderId =
+    selectedProviderIndex >= 0
+      ? services[selectedProviderIndex].provider_id
+      : null;
+  const isProviderRestricted =
+    selectedProviderIndex >= 0 && formIndex !== selectedProviderIndex;
+  const hasServiceProvider =
+    service.provider_id !== null &&
+    service.provider_id !== undefined &&
+    service.provider_id !== "";
+  const isProviderLocked = isProviderRestricted && hasServiceProvider;
+  const providerOptions = isProviderRestricted
+    ? providers.filter(
+        (provider) =>
+          String(provider.id) === String(selectedProviderId) ||
+          String(provider.id) === String(service.provider_id),
+      )
+    : providers;
   const plansByProvider = apiDropdownData?.data?.options?.plans || {};
   const plans = [
     ...(plansByProvider[service.provider_id] ||
@@ -34,6 +59,10 @@ const AddOurService = ({
       <h2 className={styles.contactModalTitle}>
         {isEditing ? "Edit Service" : "Add Our Service"}
       </h2>{" "}
+      <p className={styles.providerNote} role="note">
+        Note: Multiple plans can be added, but all must be from the same
+        provider.
+      </p>
       <form
         onSubmit={handleUpdate}
         key={initialData?.id || "new-our-service"}
@@ -55,11 +84,12 @@ const AddOurService = ({
               id="serviceProvider"
               className="provider-select"
               value={service.provider_id ?? ""}
+              disabled={isProviderLocked}
               onChange={onChange}
               required
             >
               <option value="">Select Provider</option>
-              {providers.map((provider) => (
+              {providerOptions.map((provider) => (
                 <option key={provider.id} value={provider.id}>
                   {provider.name}
                 </option>

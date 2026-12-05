@@ -544,6 +544,19 @@ export default function LeadDetail() {
       stateField === "plan_id" ? findPlan(value) : null;
 
     setFormData((prev) => {
+      if (section === "our_service_plan_detail" && stateField === "provider_id") {
+        return {
+          ...prev,
+          our_service_plan_detail: prev.our_service_plan_detail.map((item) => ({
+            ...item,
+            provider_id: value,
+            plan_id: "",
+            sku: "",
+            rate: "",
+          })),
+        };
+      }
+
       // Handle array sections
       if (Array.isArray(prev[section])) {
         return {
@@ -721,8 +734,15 @@ export default function LeadDetail() {
             type: "our-service",
             index: nextFormData.our_service_plan_detail.length,
           };
+          const selectedProviderId =
+            nextFormData.our_service_plan_detail.find(
+              (service) =>
+                service.provider_id !== null &&
+                service.provider_id !== undefined &&
+                service.provider_id !== "",
+            )?.provider_id ?? null;
           nextFormData.our_service_plan_detail.push({
-            provider_id: null,
+            provider_id: selectedProviderId,
             plan_id: null,
             quote_period: "Yearly",
             sku: "",

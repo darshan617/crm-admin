@@ -510,6 +510,13 @@
   text-decoration: underline;
 }
 
+.providerNote {
+  margin: 0 0 14px;
+  color: #667085;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .submitWrap {
   width: 100%;
   display: flex;

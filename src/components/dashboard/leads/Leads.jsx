@@ -212,6 +212,13 @@ const Leads = () => {
   const countryOptions = locationNames(countriesData, "countries");
   const stateOptions = locationNames(statesData, "states");
   const cityOptions = locationNames(citiesData, "cities");
+  const selectedPlanProviderIndex =
+    formData.our_service_plan_detail.findIndex(
+      (item) =>
+        item.provider_id !== null &&
+        item.provider_id !== undefined &&
+        item.provider_id !== "",
+    );
 
   useEffect(() => {
     if (!selectedCountry || !selectedState || !selectedCity || !locationCheck) {
@@ -324,6 +331,19 @@ const Leads = () => {
     });
 
     setFormData((prev) => {
+      if (section === "our_service_plan_detail" && name === "provider_id") {
+        return {
+          ...prev,
+          our_service_plan_detail: prev.our_service_plan_detail.map((item) => ({
+            ...item,
+            provider_id: value,
+            plan_id: "",
+            sku: "",
+            rate: "",
+          })),
+        };
+      }
+
       // Handle array sections
       if (Array.isArray(prev[section])) {
         return {
@@ -532,7 +552,13 @@ const Leads = () => {
         our_service_plan_detail: [
           ...prev.our_service_plan_detail,
           {
-            provider_id: null,
+            provider_id:
+              prev.our_service_plan_detail.find(
+                (item) =>
+                  item.provider_id !== null &&
+                  item.provider_id !== undefined &&
+                  item.provider_id !== "",
+              )?.provider_id ?? null,
             plan_id: null,
             quote_period: "",
             sku: "",
@@ -1447,6 +1473,11 @@ const Leads = () => {
               </button>
             </div>
 
+            <p className={styles.providerNote} role="note">
+              Note: Multiple plans can be added, but all must be from the same
+              provider.
+            </p>
+
             {formData?.our_service_plan_detail?.map((item, idx) => {
               return (
                 <div className={styles.planBox} key={idx}>
@@ -1475,6 +1506,10 @@ const Leads = () => {
                         id="provider_id"
                         name="provider_id"
                         value={item.provider_id ?? ""}
+                        disabled={
+                          selectedPlanProviderIndex >= 0 &&
+                          idx !== selectedPlanProviderIndex
+                        }
                         onChange={(e) =>
                           handleFormChange(e, "our_service_plan_detail", idx)
                         }
