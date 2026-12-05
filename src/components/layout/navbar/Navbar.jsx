@@ -30,6 +30,7 @@ import {
   useNotificationReadMutation,
   useNotificationDeleteMutation,
 } from "@/redux/apis/notificationApi";
+import { useGlobalSearchQuery } from "@/redux/apis/globalSearchApi";
 import Link from "next/link";
 
 const subscribeToUserCookie = (onStoreChange) => {
@@ -84,6 +85,12 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
   const router = useRouter();
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileSearchExpanded, setMobileSearchExpanded] = useState(false);
+  const searchRef = useRef(null);
+  const searchInputRef = useRef(null);
   // ids marked read in this session (instant UI feedback)
   const [readIds, setReadIds] = useState([]);
   // ids deleted with the bin icon in this session (instant UI feedback)
@@ -99,6 +106,16 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
   const { data: notificationResponse } = useNotificationQuery(undefined, {
     skip: !userCookie,
   });
+  const {
+    currentData: searchResponse,
+    isFetching: isSearchFetching,
+    isError: isSearchError,
+  } = useGlobalSearchQuery(
+    { query: debouncedSearchTerm, limit: 5 },
+    {
+      skip: !userCookie || debouncedSearchTerm.length < 2,
+    },
+  );
   const [notificationReadMutation] = useNotificationReadMutation();
   const [notificationDeleteMutation] = useNotificationDeleteMutation();
 
@@ -156,6 +173,42 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
   useEffect(() => {
     setAvatarFailed(false);
   }, [avatarSrc]);
+
+  useEffect(() => {
+    const trimmedSearch = searchTerm.trim();
+    const timeoutId = window.setTimeout(
+      () => setDebouncedSearchTerm(trimmedSearch),
+      trimmedSearch ? 300 : 0,
+    );
+    return () => window.clearTimeout(timeoutId);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    if (mobileSearchExpanded) {
+      searchInputRef.current?.focus();
+    }
+  }, [mobileSearchExpanded]);
+
+  const searchGroups = Array.isArray(searchResponse?.data?.results)
+    ? searchResponse.data.results.filter(
+        (group) => Array.isArray(group.items) && group.items.length > 0,
+      )
+    : [];
+  const isWaitingForSearch =
+    searchTerm.trim().length >= 2 &&
+    searchTerm.trim() !== debouncedSearchTerm;
+
+  const handleSearchIconClick = () => {
+    if (
+      window.matchMedia("(max-width: 575px)").matches &&
+      !mobileSearchExpanded
+    ) {
+      setMobileSearchExpanded(true);
+    }
+
+    setSearchOpen(true);
+    searchInputRef.current?.focus();
+  };
 
   const handleNotificationRead = async (ids) => {
     const list = Array.isArray(ids) ? ids : [ids];
@@ -248,12 +301,22 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
       if (e.key === "Escape") {
         setProfileOpen(false);
         setNotificationOpen(false);
+        setSearchOpen(false);
+        setMobileSearchExpanded(false);
+      }
+    };
+    const handleSearchOutsideClick = (e) => {
+      if (searchRef.current && !searchRef.current.contains(e.target)) {
+        setSearchOpen(false);
+        setMobileSearchExpanded(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", handleSearchOutsideClick);
     document.addEventListener("keydown", handleEscape);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("mousedown", handleSearchOutsideClick);
       document.removeEventListener("keydown", handleEscape);
     };
   }, []);
@@ -289,11 +352,84 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
           )}
         </button>
 
-        <label className={styles.search}>
-          <span className={styles.visuallyHidden}>Search</span>
-          <input type="search" placeholder="Search" />
-          <FiSearch aria-hidden="true" />
-        </label>
+        <div
+          className={`${styles.searchWrapper} ${
+            mobileSearchExpanded ? styles.searchWrapperExpanded : ""
+          }`}
+          ref={searchRef}
+        >
+          <div className={styles.search}>
+            <label
+              className={styles.visuallyHidden}
+              htmlFor="global-crm-search"
+            >
+              Search all CRM records
+            </label>
+            <input
+              id="global-crm-search"
+              ref={searchInputRef}
+              type="search"
+              placeholder="Search leads, quotations, employees..."
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              onFocus={() => setSearchOpen(true)}
+            />
+            <button
+              className={styles.searchButton}
+              type="button"
+              aria-label="Search CRM"
+              onClick={handleSearchIconClick}
+            >
+              <FiSearch aria-hidden="true" />
+            </button>
+          </div>
+          {searchOpen && searchTerm.trim() && (
+            <div
+              className={styles.searchResults}
+              id="global-search-results"
+              role="region"
+              aria-live="polite"
+              aria-label="Global search results"
+            >
+              {searchTerm.trim().length < 2 ? (
+                <p className={styles.searchMessage}>
+                  Enter at least 2 characters to search.
+                </p>
+              ) : isWaitingForSearch || isSearchFetching ? (
+                <p className={styles.searchMessage}>Searching...</p>
+              ) : isSearchError ? (
+                <p className={styles.searchMessage}>
+                  Search is unavailable. Please try again.
+                </p>
+              ) : searchGroups.length === 0 ? (
+                <p className={styles.searchMessage}>No results found.</p>
+              ) : (
+                searchGroups.map((group) => (
+                  <section className={styles.searchGroup} key={group.type}>
+                    <h2 className={styles.searchGroupTitle}>
+                      {group.label}
+                      <span>{group.count}</span>
+                    </h2>
+                    {group.items.map((item) => (
+                      <a
+                        className={styles.searchResultItem}
+                        href={item.url}
+                        key={`${item.type}-${item.id}`}
+                        onClick={() => {
+                          setSearchOpen(false);
+                          setMobileSearchExpanded(false);
+                        }}
+                      >
+                        <strong>{item.title}</strong>
+                        {item.subtitle && <small>{item.subtitle}</small>}
+                      </a>
+                    ))}
+                  </section>
+                ))
+              )}
+            </div>
+          )}
+        </div>
 
         <div className={styles.account}>
           <button
