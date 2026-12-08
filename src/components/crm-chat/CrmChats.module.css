@@ -120,6 +120,14 @@
   transition: background var(--transition);
 }
 
+.chatResult {
+  position: relative;
+}
+
+.peopleLabel {
+  margin-top: 16px;
+}
+
 .chatItem:hover {
   background: #f3f6fb;
 }
@@ -184,6 +192,14 @@
   font-size: var(--font-size-13px);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.unreadDot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
 }
 
 .emptyList {
