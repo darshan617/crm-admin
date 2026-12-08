@@ -473,7 +473,7 @@ const DiscountApproval = () => {
               </tr>
             </thead>
             <tbody className="table-body">
-              {!router.isReady || isLoading ? (
+              {!router?.isReady || isLoading ? (
                 <tr className="table-row">
                   <td className={styles.message}>
                     Loading discount requests...
@@ -492,7 +492,7 @@ const DiscountApproval = () => {
                     </button>
                   </td>
                 </tr>
-              ) : items.length === 0 ? (
+              ) : items?.length === 0 ? (
                 <tr className="table-row">
                   <td className={styles.message}>
                     {data?.success === false
@@ -501,33 +501,33 @@ const DiscountApproval = () => {
                   </td>
                 </tr>
               ) : (
-                items.map((item) => {
-                  const company = text(item.company_name, "-");
-                  const contact = text(item.name);
-                  const email = text(item.email);
+                items?.map((item) => {
+                  const company = text(item?.company_name, "-");
+                  const contact = text(item?.name);
+                  const email = text(item?.email);
                   const requestedName =
-                    personName(item.requested_by) || text(item.employee, "-");
+                    personName(item?.requested_by) || text(item?.employee, "-");
                   const assigned =
-                    personName(item.assigned_to) || text(item.assigned_to);
-                  const employee = text(item.employee);
-                  const decidedBy = personName(item.discount_decided_by);
-                  const decidedAt = formatDate(item.discount_decided_at);
-                  const createdAt = formatDate(item.created_at);
-                  const statusKey = String(item.discount_status || "")
+                    personName(item?.assigned_to) || text(item?.assigned_to);
+                  const employee = text(item?.employee);
+                  const decidedBy = personName(item?.discount_decided_by);
+                  const decidedAt = formatDate(item?.discount_decided_at);
+                  const createdAt = formatDate(item?.created_at);
+                  const statusKey = String(item?.discount_status || "")
                     .toLowerCase()
                     .replace(/[\s_]+/g, "-");
                   const canDecide =
-                    item.can_approve === true ||
-                    item.can_approve === 1 ||
-                    String(item.can_approve).toLowerCase() === "true" ||
+                    item?.can_approve === true ||
+                    item?.can_approve === 1 ||
+                    String(item?.can_approve).toLowerCase() === "true" ||
                     statusKey === "pending" ||
                     statusKey === "";
 
                   return (
-                    <tr className="table-row" key={item.id}>
+                    <tr className="table-row" key={item?.id}>
                       <td data-label="Quotation">
                         <span className={styles.quoteNo}>
-                          {item.quotation_no || item.id}
+                          {item?.quotation_no || item?.id}
                         </span>
                       </td>
 
@@ -615,7 +615,7 @@ const DiscountApproval = () => {
                         </div>
                       </td>
 
-                      {canEditRequests && (
+                      {canEditRequests && item?.can_approve && (
                         <td data-label="Action">
                           {canDecide ? (
                             <div className={styles.rowActions}>
