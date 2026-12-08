@@ -5,6 +5,11 @@ import { CiSearch } from "react-icons/ci";
 import { FiPaperclip } from "react-icons/fi";
 import { IoSend } from "react-icons/io5";
 import styles from "./CrmChats.module.css";
+import {
+  useGetAllChatsQuery,
+  useSearchUserAndChatQuery,
+} from "@/redux/apis/chatApi";
+import { useRouter } from "next/router";
 
 const AVATAR_COLORS = [
   "#f59e0b",
@@ -14,103 +19,6 @@ const AVATAR_COLORS = [
   "#3b82f6",
   "#ec4899",
   "#10b981",
-];
-
-const MOCK_CHATS = [
-  {
-    id: 1,
-    name: "Pratik V",
-    lastMessage: "wdfghm,",
-    time: "04:58 PM",
-    unread: false,
-    messages: [
-      { id: "d1", type: "date", label: "23 Oct 2026" },
-      {
-        id: "m1",
-        type: "text",
-        text: "Hi",
-        time: "03:33 PM",
-        outgoing: true,
-      },
-      {
-        id: "m2",
-        type: "image",
-        fileName: "wallpaperflare.com_wallpaper.jpg",
-        imageUrl:
-          "https://images.unsplash.com/photo-1614850523459-c2f4ebd11285?w=400&h=280&fit=crop",
-        time: "03:35 PM",
-        outgoing: true,
-      },
-      { id: "d2", type: "date", label: "Today" },
-      {
-        id: "m3",
-        type: "text",
-        text: "wdfghm,",
-        time: "04:58 PM",
-        outgoing: true,
-      },
-    ],
-  },
-  {
-    id: 2,
-    name: "Janvi Singh",
-    lastMessage: "helo",
-    time: "22 Oct",
-    unread: true,
-    messages: [
-      { id: "d1", type: "date", label: "22 Oct 2026" },
-      {
-        id: "m1",
-        type: "text",
-        text: "helo",
-        time: "11:20 AM",
-        outgoing: false,
-      },
-      {
-        id: "m2",
-        type: "text",
-        text: "Hi Janvi, how can I help?",
-        time: "11:22 AM",
-        outgoing: true,
-      },
-    ],
-  },
-  {
-    id: 3,
-    name: "Amit Upadhyay",
-    lastMessage: "wallpaperflare.com_wa...",
-    time: "22 Oct",
-    unread: false,
-    messages: [
-      { id: "d1", type: "date", label: "22 Oct 2026" },
-      {
-        id: "m1",
-        type: "image",
-        fileName: "wallpaperflare.com_wallpaper.jpg",
-        imageUrl:
-          "https://images.unsplash.com/photo-1614850523459-c2f4ebd11285?w=400&h=280&fit=crop",
-        time: "02:10 PM",
-        outgoing: false,
-      },
-    ],
-  },
-  {
-    id: 4,
-    name: "Dharmendra B",
-    lastMessage: "Testing",
-    time: "19 Oct",
-    unread: true,
-    messages: [
-      { id: "d1", type: "date", label: "19 Oct 2026" },
-      {
-        id: "m1",
-        type: "text",
-        text: "Testing",
-        time: "09:05 AM",
-        outgoing: false,
-      },
-    ],
-  },
 ];
 
 const getInitials = (name = "") =>
@@ -129,40 +37,104 @@ const getAvatarColor = (name = "") => {
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 };
 
-const Avatar = ({ name, size = "md" }) => (
+const getResponseData = (response) =>
+  response?.data?.data ?? response?.data ?? response ?? {};
+
+const getArray = (value) => (Array.isArray(value) ? value : []);
+
+const normalizeChat = (chat) => {
+  const name = String(chat?.title || chat?.name || "Conversation");
+  const unreadCount = Number(chat?.unread_count ?? 0);
+
+  return {
+    ...chat,
+    id: chat?.id ?? chat?.chat_id,
+    type: "chat",
+    name,
+    kind: chat?.kind || "Direct",
+    preview:
+      chat?.preview ??
+      chat?.last_message?.message ??
+      chat?.last_message?.text ??
+      (typeof chat?.last_message === "string"
+        ? chat.last_message
+        : (chat?.message ?? "")),
+    time: chat?.time || chat?.last_message_time || chat?.updated_at || "",
+    unread: Boolean(chat?.unread ?? unreadCount > 0),
+    initials: chat?.initials || getInitials(name),
+    color: chat?.color || getAvatarColor(name),
+  };
+};
+
+const normalizeUser = (user) => {
+  const name = String(user?.name || user?.title || "User");
+
+  return {
+    ...user,
+    id: user?.id ?? user?.employee_id,
+    type: "user",
+    name,
+    subtitle: user?.role_label || user?.role || user?.email || "",
+    preview: user?.email || user?.role_label || user?.role || "",
+    time: "",
+    unread: false,
+    kind: "Direct",
+    initials: user?.initials || getInitials(name),
+    color: user?.color || getAvatarColor(name),
+  };
+};
+
+const Avatar = ({ name, initials, color, size = "md" }) => (
   <span
     className={`${styles.avatar} ${size === "lg" ? styles.avatarLg : ""}`}
-    style={{ backgroundColor: getAvatarColor(name) }}
+    style={{ backgroundColor: color || getAvatarColor(name) }}
     aria-hidden="true"
   >
-    {getInitials(name)}
+    {initials || getInitials(name)}
   </span>
 );
 
 const CrmChats = () => {
+  const router = useRouter();
   const [filter, setFilter] = useState("recent");
   const [search, setSearch] = useState("");
-  const [selectedChatId, setSelectedChatId] = useState(null);
+  const [selectedChat, setSelectedChat] = useState(null);
   const [draft, setDraft] = useState("");
 
-  const selectedChat = useMemo(
-    () => MOCK_CHATS.find((chat) => chat.id === selectedChatId) || null,
-    [selectedChatId],
+  const {
+    data: allChatsData,
+    isLoading: isChatsLoading,
+    isError: isChatsError,
+  } = useGetAllChatsQuery();
+  const {
+    currentData: searchData,
+    isFetching: isSearchLoading,
+    isError: isSearchError,
+  } = useSearchUserAndChatQuery(
+    {
+      query: search.trim(),
+      limit: 50,
+    },
+    {
+      skip: !search?.trim(),
+    },
   );
 
-  const filteredChats = useMemo(() => {
-    const query = search.trim().toLowerCase();
+  const chatResults = useMemo(() => {
+    const responseData = getResponseData(
+      search.trim() ? searchData : allChatsData,
+    );
+    const chats = getArray(
+      responseData?.chats ?? responseData?.items ?? responseData,
+    ).map(normalizeChat);
+    const users = search.trim()
+      ? getArray(responseData?.users).map(normalizeUser)
+      : [];
+    const filteredChats =
+      filter === "unread" ? chats.filter((chat) => chat.unread) : chats;
 
-    return MOCK_CHATS.filter((chat) => {
-      const matchesFilter = filter === "recent" || chat.unread;
-      const matchesSearch =
-        !query ||
-        chat.name.toLowerCase().includes(query) ||
-        chat.lastMessage.toLowerCase().includes(query);
-
-      return matchesFilter && matchesSearch;
-    });
-  }, [filter, search]);
+    return { chats: filteredChats, users };
+  }, [allChatsData, filter, search, searchData]);
 
   const handleSend = (event) => {
     event.preventDefault();
@@ -208,35 +180,113 @@ const CrmChats = () => {
             </button>
           </div>
 
-          <p className={styles.sectionLabel}>MESSAGES</p>
-
           <ul className={styles.chatList}>
-            {filteredChats.map((chat) => (
-              <li key={chat.id}>
+            {chatResults.users.length > 0 && (
+              <>
+                <li className={`${styles.sectionLabel} ${styles.peopleLabel}`}>
+                  PEOPLE
+                </li>
+                {chatResults.users.map((user) => (
+                  <li key={`user-${user?.id}`}>
+                    <button
+                      type="button"
+                      className={`${styles.chatItem} ${styles.chatResult} ${
+                        selectedChat?.type === "user" &&
+                        selectedChat?.id === user?.id
+                          ? styles.chatItemActive
+                          : ""
+                      }`}
+                      onClick={() => {
+                        setSelectedChat(user);
+                        router.push({
+                          pathname: router.pathname,
+                          query: {
+                            ...router.query,
+                            chatId: selectedChat?.id,
+                          },
+                        });
+                      }}
+                    >
+                      <Avatar
+                        name={user?.name}
+                        initials={user?.initials}
+                        color={user?.color}
+                      />
+                      <span className={styles.chatMeta}>
+                        <span className={styles.chatTopRow}>
+                          <span className={styles.chatName}>{user?.name}</span>
+                        </span>
+                        <span className={styles.chatPreview}>
+                          {user?.subtitle}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </>
+            )}
+
+            {(chatResults.chats.length > 0 || !search.trim()) && (
+              <li className={styles.sectionLabel}>MESSAGES</li>
+            )}
+            {chatResults.chats.map((chat) => (
+              <li key={`chat-${chat?.id}`}>
                 <button
                   type="button"
-                  className={`${styles.chatItem} ${
-                    selectedChatId === chat.id ? styles.chatItemActive : ""
+                  className={`${styles.chatItem} ${styles.chatResult} ${
+                    selectedChat?.type === "chat" &&
+                    selectedChat?.id === chat?.id
+                      ? styles.chatItemActive
+                      : ""
                   }`}
-                  onClick={() => setSelectedChatId(chat.id)}
+                  onClick={() => {
+                    setSelectedChat(chat);
+                    router.push({
+                      pathname: router.pathname,
+                      query: {
+                        ...router.query,
+                        chatId: selectedChat?.id,
+                      },
+                    });
+                  }}
                 >
-                  <Avatar name={chat.name} />
+                  <Avatar
+                    name={chat?.name}
+                    initials={chat?.initials}
+                    color={chat?.color}
+                  />
                   <span className={styles.chatMeta}>
                     <span className={styles.chatTopRow}>
-                      <span className={styles.chatName}>{chat.name}</span>
-                      <span className={styles.chatTime}>{chat.time}</span>
+                      <span className={styles.chatName}>{chat?.name}</span>
+                      <span className={styles.chatTime}>{chat?.time}</span>
                     </span>
-                    <span className={styles.chatPreview}>
-                      {chat.lastMessage}
-                    </span>
+                    <span className={styles.chatPreview}>{chat?.preview}</span>
                   </span>
+                  {chat?.unread && <span className={styles.unreadDot} />}
                 </button>
               </li>
             ))}
 
-            {filteredChats.length === 0 && (
-              <li className={styles.emptyList}>No conversations found</li>
+            {isChatsLoading && !search.trim() && (
+              <li className={styles.emptyList}>Loading conversations...</li>
             )}
+            {isSearchLoading && search.trim() && (
+              <li className={styles.emptyList}>Searching...</li>
+            )}
+            {(isChatsError && !search.trim()) ||
+            (isSearchError && search.trim()) ? (
+              <li className={styles.emptyList}>Unable to load chats.</li>
+            ) : null}
+            {!isChatsLoading &&
+              !isSearchLoading &&
+              !isChatsError &&
+              !isSearchError &&
+              chatResults.chats.length === 0 &&
+              chatResults.users.length === 0 && (
+                <li className={styles.emptyList}>
+                  {search.trim() ? "No results found" : "No conversations"}
+                </li>
+              )}
           </ul>
         </aside>
 
@@ -249,46 +299,56 @@ const CrmChats = () => {
           ) : (
             <>
               <header className={styles.panelHeader}>
-                <Avatar name={selectedChat.name} size="lg" />
+                <Avatar
+                  name={selectedChat.name}
+                  initials={selectedChat.initials}
+                  color={selectedChat.color}
+                  size="lg"
+                />
                 <div>
-                  <h2 className={styles.panelName}>{selectedChat.name}</h2>
-                  <p className={styles.panelSub}>Direct</p>
+                  <h2 className={styles.panelName}>{selectedChat?.name}</h2>
+                  <p className={styles.panelSub}>{selectedChat?.kind}</p>
                 </div>
               </header>
 
               <div className={styles.messages}>
-                {selectedChat.messages.map((item) => {
-                  if (item.type === "date") {
+                {(selectedChat?.messages || []).map((item) => {
+                  if (!item) return null;
+
+                  if (item?.type === "date") {
                     return (
-                      <div key={item.id} className={styles.dateDivider}>
-                        <span>{item.label}</span>
+                      <div key={item?.id} className={styles.dateDivider}>
+                        <span>{item?.label}</span>
                       </div>
                     );
                   }
 
                   return (
                     <div
-                      key={item.id}
+                      key={item?.id}
                       className={`${styles.bubbleRow} ${
-                        item.outgoing ? styles.outgoing : styles.incoming
+                        item?.outgoing ? styles.outgoing : styles.incoming
                       }`}
                     >
                       <div
                         className={`${styles.bubble} ${
-                          item.outgoing
+                          item?.outgoing
                             ? styles.bubbleOutgoing
                             : styles.bubbleIncoming
                         }`}
                       >
-                        {item.type === "image" ? (
+                        {item?.type === "image" ? (
                           <div className={styles.imageMessage}>
-                            <img src={item.imageUrl} alt={item.fileName} />
-                            <p className={styles.fileName}>{item.fileName}</p>
+                            <img
+                              src={item?.imageUrl}
+                              alt={item?.fileName || ""}
+                            />
+                            <p className={styles.fileName}>{item?.fileName}</p>
                           </div>
                         ) : (
-                          <p className={styles.bubbleText}>{item.text}</p>
+                          <p className={styles.bubbleText}>{item?.text}</p>
                         )}
-                        <span className={styles.bubbleTime}>{item.time}</span>
+                        <span className={styles.bubbleTime}>{item?.time}</span>
                       </div>
                     </div>
                   );
