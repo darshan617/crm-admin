@@ -671,17 +671,9 @@ const Followup = () => {
                   placeholder="Search Follow-Ups"
                 />
 
-                <button
-                  type="submit"
-                  style={{
-                    border: "none",
-                    background: "transparent",
-                    cursor: "pointer",
-                  }}
-                  aria-label="Search follow-ups"
-                >
+                <button type="submit" aria-label="Search follow-ups">
                   <LuSearch
-                    size={24}
+                    size={18}
                     aria-hidden="true"
                     className="lucide lucide-search"
                   />

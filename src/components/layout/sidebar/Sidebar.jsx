@@ -29,8 +29,6 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
   const canSeeMonthlyTarget = ready && canAccessMonthlyTarget;
   const {
     data: monthlyTargetResponse,
-    isLoading: isMonthlyTargetLoading,
-    isError: isMonthlyTargetError,
   } = useMonthlyTargetQuery(undefined, {
     skip: collapsed || !canSeeMonthlyTarget,
   });
@@ -61,19 +59,45 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
     ? Math.min(100, Math.max(0, rawProgress))
     : 0;
   const currencySymbol = target?.currency_symbol || "₹";
+  const achievedValue =
+    target?.achieved_amount ??
+    target?.achieved ??
+    target?.amount ??
+    target?.achieved_value;
+  const targetValue =
+    target?.target_amount ??
+    target?.target ??
+    target?.target_value ??
+    target?.monthly_target ??
+    target?.revenue_target;
+  const remainingValue =
+    target?.remaining_amount ??
+    target?.remaining ??
+    target?.remaining_value ??
+    (achievedValue != null && targetValue != null
+      ? Math.max(0, Number(targetValue) - Number(achievedValue))
+      : null);
+  const formatTargetAmount = (value) => {
+    if (value == null || value === "") return "—";
+    const numericValue = Number(value);
+    if (Number.isFinite(numericValue)) {
+      return `${currencySymbol}${numericValue.toLocaleString("en-IN", {
+        maximumFractionDigits: 2,
+      })}`;
+    }
+    return `${currencySymbol}${String(value)}`;
+  };
   const amountLabel =
-    target?.amount_label ||
-    (target?.amount != null
-      ? `${currencySymbol}${Number(target.amount).toLocaleString("en-IN", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}`
-      : "—");
-  const statusText = isMonthlyTargetError
-    ? "Unable to load target"
-    : isMonthlyTargetLoading
-      ? "Loading target..."
-      : target?.status_text || "Target data unavailable";
+    target?.amount_label || formatTargetAmount(achievedValue);
+  const targetLabel =
+    target?.target_label || formatTargetAmount(targetValue);
+  const remainingLabel =
+    target?.remaining_label || formatTargetAmount(remainingValue);
+  const rawPeriodLabel = target?.period_label || target?.period || "";
+  const periodLabel = String(rawPeriodLabel)
+    .trim()
+    .replace(/^[\s([{]+|[\s)\]}]+$/g, "");
+  const titleLabel = target?.title || "Monthly Target";
 
   useEffect(() => {
     if (!data?.data?.can_check_in) {
@@ -257,22 +281,41 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
         </Link>
         {!collapsed && canSeeMonthlyTarget && (
           <div className={styles.monthlyTarget} aria-label="Monthly target">
-            <div className={styles.monthlyTargetTitle}>
-              {target?.title || "Monthly Target"}
+            <div className={styles.monthlyTargetHeading}>
+              <span className={styles.monthlyTargetTitle}>{titleLabel}</span>
+              {periodLabel && (
+                <span className={styles.monthlyTargetPeriod}>({periodLabel})</span>
+              )}
             </div>
-            <div className={styles.monthlyTargetPeriod}>
-              {target?.period_label || target?.period || ""}
+            <div className={styles.monthlyTargetAchieved}>
+              <span>Achieved</span>
+              <strong>{amountLabel}</strong>
             </div>
-            <div className={styles.monthlyTargetAmount}>{amountLabel}</div>
-            <div className={styles.monthlyTargetStatus} title={statusText}>
-              {statusText}
+            <div className={styles.monthlyTargetSummary}>
+              <div>
+                <span>Target</span>
+                <strong>{targetLabel}</strong>
+              </div>
+              <div>
+                <span>Remaining</span>
+                <strong>{remainingLabel}</strong>
+              </div>
             </div>
             <div
-              className={styles.monthlyTargetRing}
-              style={{ "--progress": `${progress}%` }}
-              role="img"
+              className={styles.monthlyTargetProgress}
+              role="progressbar"
               aria-label={`${progress}% of monthly target`}
-            />
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow={progress}
+              style={{
+                "--progress": `${progress}%`,
+                "--achieved-width": `${progress * 0.94}%`,
+              }}
+            >
+              <div className={styles.monthlyTargetProgressFill} />
+              <span className={styles.monthlyTargetProgressMarker} />
+            </div>
           </div>
         )}
       </div>
