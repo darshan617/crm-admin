@@ -21,17 +21,17 @@
 }
 
 .avatarFlex {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    flex-direction: row;
-    width: 100%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-direction: row;
+  width: 100%;
 }
 
 .rowActions {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   width: 80px;
   gap: 8px;
   flex-shrink: 0;
