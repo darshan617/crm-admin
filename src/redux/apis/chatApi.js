@@ -62,10 +62,41 @@ const chatApi = apiSlice.injectEndpoints({
       },
       invalidatesTags: ["chats"],
     }),
+    sendReply: builder.mutation({
+      query: ({ id, message, replyToId, attachment }) => {
+        if (!attachment) {
+          return {
+            url: `/chat/${id}/reply`,
+            method: "POST",
+            body: { message, reply_to_id: replyToId },
+          };
+        }
+
+        const body = new FormData();
+        if (message) body.append("message", message);
+        body.append("reply_to_id", String(replyToId));
+        body.append("attachment", attachment);
+
+        return {
+          url: `/chat/${id}/reply`,
+          method: "POST",
+          body,
+        };
+      },
+      invalidatesTags: ["chats"],
+    }),
     markChatRead: builder.mutation({
       query: (id) => ({
         url: `/chat/${id}/read`,
         method: "POST",
+      }),
+      invalidatesTags: ["chats"],
+    }),
+    deleteChatMessage: builder.mutation({
+      query: ({ chatId, messageId, scope }) => ({
+        url: `/chat/${encodeURIComponent(String(chatId))}/messages/${encodeURIComponent(String(messageId))}/delete`,
+        method: "POST",
+        body: { scope },
       }),
       invalidatesTags: ["chats"],
     }),
@@ -82,10 +113,12 @@ const chatApi = apiSlice.injectEndpoints({
 
 export const {
   useCreateChatMutation,
+  useDeleteChatMessageMutation,
   useGetAllChatsQuery,
   useLazyGetChatQuery,
   useMarkChatReadMutation,
   usePinChatMutation,
+  useSendReplyMutation,
   useSendMessageMutation,
   useSearchUserAndChatQuery,
   useUnpinChatMutation,

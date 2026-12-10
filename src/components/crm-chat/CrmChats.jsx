@@ -2,19 +2,31 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { CiSearch } from "react-icons/ci";
-import { FiMapPin, FiMoreVertical, FiPlus } from "react-icons/fi";
+import {
+  FiDownload,
+  FiFileText,
+  FiCornerUpLeft,
+  FiMapPin,
+  FiMoreVertical,
+  FiPlus,
+  FiTrash2,
+  FiX,
+} from "react-icons/fi";
 import { IoSend } from "react-icons/io5";
 import styles from "./CrmChats.module.css";
+import CustomPopup from "@/common-components/custom-popup/CustomPopup";
 import Cookies from "js-cookie";
 import { useDispatch } from "react-redux";
 import { apiSlice } from "@/redux/apiSlice";
 import { createEcho } from "@/echo";
 import {
   useCreateChatMutation,
+  useDeleteChatMessageMutation,
   useGetAllChatsQuery,
   useLazyGetChatQuery,
   useMarkChatReadMutation,
   usePinChatMutation,
+  useSendReplyMutation,
   useSendMessageMutation,
   useSearchUserAndChatQuery,
   useUnpinChatMutation,
@@ -34,6 +46,9 @@ const AVATAR_COLORS = [
 ];
 const MAX_MESSAGE_LENGTH = 5000;
 const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024;
+const IMAGE_FILE_EXTENSIONS = /\.(apng|avif|gif|jpe?g|png|svg|webp)$/i;
+const NON_IMAGE_FILE_EXTENSIONS =
+  /\.(csv|doc|docx|html?|json|log|md|numbers|od[stp]|pages|pdf|pptx?|rtf|txt|xls[xm]?|xml|zip|7z|rar|tar|gz)$/i;
 const getInitials = (name = "") =>
   name
     .split(" ")
@@ -55,11 +70,77 @@ const getResponseData = (response) =>
 
 const getArray = (value) => (Array.isArray(value) ? value : []);
 
+const getAttachmentFileName = (message) => {
+  const fileName =
+    message?.fileName ??
+    message?.attachment_name ??
+    message?.attachment?.name;
+  if (fileName) return String(fileName);
+
+  const url =
+    message?.imageUrl ??
+    message?.attachment_url ??
+    message?.attachment?.url ??
+    message?.attachment?.path;
+  if (!url) return "";
+
+  const filePath = String(url).split(/[?#]/, 1)[0];
+  const lastSegment = filePath.split("/").pop() || "";
+  try {
+    return decodeURIComponent(lastSegment);
+  } catch {
+    return lastSegment;
+  }
+};
+
+const isImageAttachment = (message) => {
+  const fileName = getAttachmentFileName(message);
+  if (NON_IMAGE_FILE_EXTENSIONS.test(fileName)) return false;
+
+  const mimeType = String(
+    message?.mimeType ??
+      message?.mime_type ??
+      message?.attachment_mime_type ??
+      message?.attachment?.mime_type ??
+      message?.attachment?.mimeType ??
+      "",
+  ).toLowerCase();
+
+  if (mimeType) return mimeType.startsWith("image/");
+  return IMAGE_FILE_EXTENSIONS.test(fileName) || message?.type === "image";
+};
+
+const getAttachmentTypeLabel = (fileName, mimeType) => {
+  const extension = String(fileName).match(/\.([^.]+)$/)?.[1];
+  if (extension) return `${extension.toUpperCase()} file`;
+
+  const mimeLabel = String(mimeType || "").split("/").pop();
+  return mimeLabel ? `${mimeLabel.toUpperCase()} file` : "File";
+};
+
+const getReplyMessageSummary = (message) => {
+  if (
+    message?.deletedForEveryone ||
+    message?.deleted_for_everyone ||
+    message?.is_deleted ||
+    message?.type === "deleted"
+  ) {
+    return "This message was deleted";
+  }
+
+  const text = message?.text ?? message?.message;
+  if (typeof text === "string" && text.trim()) return text;
+
+  const fileName = getAttachmentFileName(message);
+  return fileName ? `Attachment: ${fileName}` : "Message";
+};
+
 const isMessageObject = (value) =>
   Boolean(value) &&
   typeof value === "object" &&
   !Array.isArray(value) &&
   (value.id != null ||
+    value.message_id != null ||
     value.message != null ||
     value.text != null ||
     value.attachment_url != null ||
@@ -143,18 +224,96 @@ const normalizeMessage = (message) => {
     };
   }
 
+  const messageText = message?.message ?? message?.text;
+  const hasMessageContent =
+    (typeof messageText === "string" && messageText.trim().length > 0) ||
+    (messageText != null && typeof messageText !== "string") ||
+    Boolean(
+      message?.attachment_url ||
+        message?.attachment_name ||
+        message?.attachment_image ||
+        message?.imageUrl ||
+        message?.fileName ||
+        message?.attachment ||
+        message?.file ||
+        message?.attachment?.name ||
+        message?.attachment?.url,
+    );
+  const deletionMarker = Boolean(
+    message?.deletedForEveryone ||
+      message?.deleted_for_everyone ||
+      message?.isDeletedForEveryone ||
+      message?.is_deleted_for_everyone ||
+      message?.isDeleted ||
+      message?.is_deleted ||
+      message?.deleted === true ||
+      message?.deleted === 1 ||
+      message?.delete_scope === "everyone" ||
+      message?.deleted_scope === "everyone" ||
+      message?.deletedAt ||
+      message?.deleted_at ||
+      message?.message_type === "deleted" ||
+      message?.message_type === "deleted_for_everyone" ||
+      message?.type === "deleted" ||
+      message?.message_status === "deleted" ||
+      message?.message === "This message was deleted" ||
+      message?.text === "This message was deleted" ||
+      message?.status === "deleted",
+  );
+  const deletedForEveryone =
+    deletionMarker ||
+    (!hasMessageContent &&
+      (message?.id != null || message?.message_id != null));
+
   return {
     ...message,
+    deletedForEveryone,
+    serverId: Object.prototype.hasOwnProperty.call(message, "serverId")
+      ? message.serverId
+      : message?.id ?? message?.message_id ?? null,
     id:
       message?.id ??
+      message?.message_id ??
       message?.created_at ??
       `${message?.sender_id ?? "message"}-${message?.clock ?? message?.time ?? Date.now()}`,
-    text: message?.message ?? message?.text ?? "",
+    text: deletedForEveryone
+      ? "This message was deleted"
+      : message?.message ?? message?.text ?? "",
     outgoing: Boolean(message?.outgoing ?? message?.mine),
     time: message?.clock ?? message?.time ?? "",
-    type: message?.attachment_image ? "image" : message?.type,
-    imageUrl: message?.attachment_url ?? message?.imageUrl,
-    fileName: message?.attachment_name ?? message?.fileName,
+    type: deletedForEveryone
+      ? "deleted"
+      : message?.attachment_image
+        ? "image"
+        : message?.type,
+    imageUrl: deletedForEveryone
+      ? ""
+      : message?.attachment_url ??
+        message?.imageUrl ??
+        message?.attachment?.url ??
+        message?.attachment?.path,
+    fileName: getAttachmentFileName(message),
+    mimeType:
+      message?.attachment_mime_type ??
+      message?.mime_type ??
+      message?.mimeType ??
+      message?.attachment?.mime_type ??
+      message?.attachment?.mimeType ??
+      "",
+    replyToId:
+      message?.reply_to_id ??
+      message?.replyToId ??
+      message?.reply_to?.id ??
+      message?.replyTo?.id ??
+      null,
+    replyToMessage:
+      message?.reply_to_message ??
+      message?.replyToMessage ??
+      (message?.reply_to && typeof message.reply_to === "object"
+        ? message.reply_to
+        : message?.replyTo && typeof message.replyTo === "object"
+          ? message.replyTo
+          : null),
   };
 };
 
@@ -246,15 +405,23 @@ const CrmChats = () => {
   const [search, setSearch] = useState("");
   const [selectedChat, setSelectedChat] = useState(null);
   const [draft, setDraft] = useState("");
+  const [replyToMessage, setReplyToMessage] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const [messageError, setMessageError] = useState("");
   const [isOpeningChat, setIsOpeningChat] = useState(false);
   const [chatActionError, setChatActionError] = useState("");
   const [openChatMenuId, setOpenChatMenuId] = useState(null);
+  const [openMessageMenuId, setOpenMessageMenuId] = useState(null);
+  const [selectedMessageIds, setSelectedMessageIds] = useState(() => new Set());
+  const [messageSelectionChatId, setMessageSelectionChatId] = useState(null);
+  const [deleteTargets, setDeleteTargets] = useState([]);
+  const [deleteError, setDeleteError] = useState("");
+  const [isDeletingMessages, setIsDeletingMessages] = useState(false);
   const [localPinnedStates, setLocalPinnedStates] = useState(() => new Map());
   const [pinningChatId, setPinningChatId] = useState(null);
   const [pinError, setPinError] = useState(null);
   const fileInputRef = useRef(null);
+  const messageInputRef = useRef(null);
   const messagesContainerRef = useRef(null);
   const selectedChatIdRef = useRef(null);
   const appendMessageToChatRef = useRef(null);
@@ -263,7 +430,9 @@ const CrmChats = () => {
   const [createChat] = useCreateChatMutation();
   const [getChat] = useLazyGetChatQuery();
   const [markChatRead] = useMarkChatReadMutation();
+  const [deleteChatMessage] = useDeleteChatMessageMutation();
   const [pinChat] = usePinChatMutation();
+  const [sendReply, { isLoading: isSendingReply }] = useSendReplyMutation();
   const [unpinChat] = useUnpinChatMutation();
   const [sendMessage, { isLoading: isSendingMessage }] =
     useSendMessageMutation();
@@ -359,9 +528,14 @@ const CrmChats = () => {
         lastOpenedChatIdRef.current = String(chat.id);
         createRequestRef.current.delete(requestKey);
         setDraft("");
+        setReplyToMessage(null);
         setSelectedFile(null);
         setMessageError("");
         if (fileInputRef.current) fileInputRef.current.value = "";
+        setSelectedMessageIds(new Set());
+        setMessageSelectionChatId(null);
+        setDeleteTargets([]);
+        setOpenMessageMenuId(null);
         setSelectedChat(chat);
         setIsOpeningChat(false);
 
@@ -417,9 +591,14 @@ const CrmChats = () => {
         }
 
         setDraft("");
+        setReplyToMessage(null);
         setSelectedFile(null);
         setMessageError("");
         if (fileInputRef.current) fileInputRef.current.value = "";
+        setSelectedMessageIds(new Set());
+        setMessageSelectionChatId(null);
+        setDeleteTargets([]);
+        setOpenMessageMenuId(null);
         setSelectedChat(normalizeChat(chatData));
         setIsOpeningChat(false);
         markChatRead(chatIdQuery)
@@ -561,6 +740,29 @@ const CrmChats = () => {
       );
       if (existingMessageIndex !== -1) {
         const existingMessage = messages[existingMessageIndex];
+        if (message.deletedForEveryone) {
+          const updatedMessages = [...messages];
+          updatedMessages[existingMessageIndex] = {
+            ...existingMessage,
+            ...message,
+            outgoing: existingMessage.outgoing,
+            mine: existingMessage.mine,
+          };
+          return { ...currentChat, messages: updatedMessages };
+        }
+        if (
+          message.replyToId != null &&
+          existingMessage.replyToId == null
+        ) {
+          const updatedMessages = [...messages];
+          updatedMessages[existingMessageIndex] = {
+            ...existingMessage,
+            ...message,
+            outgoing: existingMessage.outgoing,
+            mine: existingMessage.mine,
+          };
+          return { ...currentChat, messages: updatedMessages };
+        }
         if (!message.outgoing || existingMessage.outgoing) return currentChat;
 
         const updatedMessages = [...messages];
@@ -593,6 +795,7 @@ const CrmChats = () => {
       selectedChatIdRef.current != null &&
       String(eventChatId) === String(selectedChatIdRef.current);
     const isOutgoing = Boolean(message.outgoing || message.mine);
+    const isDeletion = Boolean(message.deletedForEveryone);
     let found = false;
 
     dispatch(
@@ -612,7 +815,7 @@ const CrmChats = () => {
         );
         const nextUnread = isSelected
           ? 0
-          : isOutgoing
+          : isOutgoing || isDeletion
             ? currentUnread
             : currentUnread + 1;
         const updatedChat = {
@@ -725,7 +928,7 @@ const CrmChats = () => {
         const channelName = String(realtime.channel).replace(/^private-/, "");
         const eventNames = Array.from(
           new Set(
-            [realtime.event, "message.sent"]
+            [realtime.event, "message.sent", "message.deleted"]
               .filter(Boolean)
               .map((name) =>
                 String(name).startsWith(".") ? String(name) : `.${name}`,
@@ -826,9 +1029,18 @@ const CrmChats = () => {
 
   const resetComposer = () => {
     setDraft("");
+    setReplyToMessage(null);
     setSelectedFile(null);
     setMessageError("");
     if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleReply = (message) => {
+    if (message?.serverId == null) return;
+    setReplyToMessage(message);
+    setMessageError("");
+    setOpenMessageMenuId(null);
+    messageInputRef.current?.focus();
   };
 
   const handleFileChange = (event) => {
@@ -842,6 +1054,154 @@ const CrmChats = () => {
 
     setSelectedFile(file);
     setMessageError("");
+  };
+
+  const toggleMessageSelection = (message) => {
+    if (
+      message?.serverId == null ||
+      message?.deletedForEveryone ||
+      message?.type === "deleted" ||
+      selectedChat?.id == null
+    ) {
+      return;
+    }
+
+    const messageId = String(message.id);
+    if (String(messageSelectionChatId) !== String(selectedChat.id)) {
+      setSelectedMessageIds(new Set([messageId]));
+      setMessageSelectionChatId(String(selectedChat.id));
+      setOpenMessageMenuId(null);
+      return;
+    }
+
+    setSelectedMessageIds((currentIds) => {
+      const nextIds = new Set(currentIds);
+      if (nextIds.has(messageId)) {
+        nextIds.delete(messageId);
+      } else {
+        nextIds.add(messageId);
+      }
+      return nextIds;
+    });
+    if (selectedMessageIds.has(messageId) && selectedMessageIds.size === 1) {
+      setMessageSelectionChatId(null);
+    }
+    setOpenMessageMenuId(null);
+  };
+
+  const openDeleteDialog = (messages) => {
+    const targets = messages
+      .filter((message) => message?.serverId != null)
+      .map((message) => ({
+        key: String(message.id),
+        messageId: message.serverId,
+        outgoing: Boolean(message.outgoing),
+      }));
+
+    if (!targets.length) return;
+    setDeleteTargets(targets);
+    setDeleteError("");
+    setOpenMessageMenuId(null);
+  };
+
+  const closeDeleteDialog = () => {
+    if (isDeletingMessages) return;
+    setDeleteTargets([]);
+    setDeleteError("");
+    setSelectedMessageIds(new Set());
+    setMessageSelectionChatId(null);
+  };
+
+  const handleDeleteMessages = async (scope) => {
+    if (!selectedChat?.id || !deleteTargets.length) return;
+    if (
+      scope === "everyone" &&
+      deleteTargets.some((target) => !target.outgoing)
+    ) {
+      setDeleteError("You can only delete your own messages for everyone.");
+      return;
+    }
+
+    setIsDeletingMessages(true);
+    setDeleteError("");
+    try {
+      const results = await Promise.allSettled(
+        deleteTargets.map((target) =>
+          deleteChatMessage({
+            chatId: selectedChat.id,
+            messageId: target.messageId,
+            scope,
+          }).unwrap(),
+        ),
+      );
+      const succeeded = [];
+      const failed = [];
+
+      results.forEach((result, index) => {
+        if (result.status === "fulfilled") {
+          succeeded.push(deleteTargets[index]);
+        } else {
+          failed.push({
+            ...deleteTargets[index],
+            error:
+              result.reason?.data?.message ||
+              result.reason?.message ||
+              "Unable to delete message.",
+          });
+        }
+      });
+
+      if (succeeded.length) {
+        const deletedKeys = new Set(succeeded.map((target) => target.key));
+        setSelectedChat((currentChat) => {
+          if (
+            !currentChat ||
+            String(currentChat.id) !== String(selectedChat.id)
+          ) {
+            return currentChat;
+          }
+
+          return {
+            ...currentChat,
+            messages: getArray(currentChat.messages).flatMap((message) => {
+              if (!deletedKeys.has(String(message.id))) return [message];
+              if (scope === "me") return [];
+              return [
+                {
+                  ...message,
+                  text: "This message was deleted",
+                  type: "deleted",
+                  imageUrl: "",
+                  fileName: "",
+                  deletedForEveryone: true,
+                },
+              ];
+            }),
+          };
+        });
+      }
+
+      if (failed.length) {
+        setDeleteTargets(
+          failed.map(({ key, messageId, outgoing }) => ({
+            key,
+            messageId,
+            outgoing,
+          })),
+        );
+        setSelectedMessageIds(new Set(failed.map((target) => target.key)));
+        setMessageSelectionChatId(String(selectedChat.id));
+        setDeleteError(
+          `${failed.length} message${failed.length === 1 ? "" : "s"} could not be deleted. ${failed[0].error}`,
+        );
+      } else {
+        setDeleteTargets([]);
+        setSelectedMessageIds(new Set());
+        setMessageSelectionChatId(null);
+      }
+    } finally {
+      setIsDeletingMessages(false);
+    }
   };
 
   const handlePinToggle = async (chat) => {
@@ -891,11 +1251,18 @@ const CrmChats = () => {
 
     setMessageError("");
     try {
-      const response = await sendMessage({
-        id: selectedChat.id,
-        message,
-        attachment: selectedFile,
-      }).unwrap();
+      const response = replyToMessage
+        ? await sendReply({
+            id: selectedChat.id,
+            message,
+            replyToId: replyToMessage.serverId,
+            attachment: selectedFile,
+          }).unwrap()
+        : await sendMessage({
+            id: selectedChat.id,
+            message,
+            attachment: selectedFile,
+          }).unwrap();
       const responseData = getResponseData(response);
       const sentPayload = extractMessagePayload(responseData) ||
         extractMessagePayload(response) || {
@@ -906,6 +1273,8 @@ const CrmChats = () => {
             minute: "2-digit",
           }),
           attachment_name: selectedFile?.name,
+          attachment_mime_type: selectedFile?.type,
+          reply_to_id: replyToMessage?.serverId,
         };
 
       appendMessageToChat(
@@ -914,9 +1283,14 @@ const CrmChats = () => {
           ...sentPayload,
           mine: sentPayload?.mine ?? true,
           outgoing: true,
+          reply_to_id:
+            sentPayload?.reply_to_id ?? replyToMessage?.serverId,
+          replyToMessage:
+            sentPayload?.replyToMessage ?? replyToMessage ?? undefined,
         }),
       );
       setDraft("");
+      setReplyToMessage(null);
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (error) {
@@ -926,6 +1300,15 @@ const CrmChats = () => {
     }
   };
 
+  const isMessageSelectionMode =
+    selectedMessageIds.size > 0 &&
+    String(messageSelectionChatId) === String(selectedChat?.id);
+  const selectedMessages = getArray(selectedChat?.messages).filter(
+    (message) =>
+      isMessageSelectionMode &&
+      selectedMessageIds.has(String(message?.id)) &&
+      message?.serverId != null,
+  );
   const renderMessages = () => {
     let previousDay = null;
 
@@ -944,6 +1327,45 @@ const CrmChats = () => {
       const dayLabel = item.day ?? item.day_label;
       const showDayDivider = Boolean(dayLabel && dayLabel !== previousDay);
       if (dayLabel) previousDay = dayLabel;
+      const messageKey = String(item.id);
+      const isMessageSelected =
+        isMessageSelectionMode && selectedMessageIds.has(messageKey);
+      const isMenuOpen = openMessageMenuId === messageKey;
+      const attachmentFileName = getAttachmentFileName(item);
+      const attachmentUrl =
+        item.imageUrl ??
+        item.attachment_url ??
+        item.attachment?.url ??
+        item.attachment?.path ??
+        "";
+      const hasAttachment = Boolean(attachmentFileName || attachmentUrl);
+      const imageAttachment = hasAttachment && isImageAttachment(item);
+      const mimeType =
+        item.mimeType ?? item.mime_type ?? item.attachment_mime_type ?? "";
+      const replyToId =
+        item.replyToId ??
+        item.reply_to_id ??
+        item.replyToMessage?.id ??
+        item.reply_to_message?.id ??
+        item.reply_to?.id;
+      const replyTarget =
+        item.replyToMessage ??
+        item.reply_to_message ??
+        (item.reply_to && typeof item.reply_to === "object"
+          ? item.reply_to
+          : null) ??
+        getArray(selectedChat?.messages).find(
+          (message) =>
+            String(message?.serverId ?? message?.id) === String(replyToId),
+        );
+      const hasReply = replyToId != null || Boolean(replyTarget);
+      const replyAuthor =
+        replyTarget?.sender_name ||
+        replyTarget?.sender?.name ||
+        (replyTarget?.outgoing || replyTarget?.mine ? "You" : selectedChat?.name);
+      const replySummary = replyTarget
+        ? getReplyMessageSummary(replyTarget)
+        : item.reply_text || item.reply_preview || "Original message";
 
       return (
         <React.Fragment key={item.id}>
@@ -953,45 +1375,197 @@ const CrmChats = () => {
             </div>
           )}
           <div
-            className={`${styles.bubbleRow} ${
-              item.outgoing ? styles.outgoing : styles.incoming
-            }`}
+            className={[
+              styles.bubbleRow,
+              item.outgoing ? styles.outgoing : styles.incoming,
+              isMessageSelectionMode ? styles.selectableMessage : "",
+              isMessageSelected ? styles.selectedMessage : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            onClick={(event) => {
+              if (!isMessageSelectionMode) return;
+              event.preventDefault();
+              toggleMessageSelection(item);
+            }}
           >
-            <div className={styles.messageContent}>
-              <div
-                className={`${styles.bubble} ${
-                  item.outgoing ? styles.bubbleOutgoing : styles.bubbleIncoming
+            {isMessageSelectionMode && (
+              <button
+                type="button"
+                className={`${styles.messageSelectionCheck} ${
+                  isMessageSelected ? styles.messageSelectionCheckActive : ""
                 }`}
+                aria-label={`${
+                  isMessageSelected ? "Deselect" : "Select"
+                } message`}
+                aria-pressed={isMessageSelected}
+                disabled={item.serverId == null}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  toggleMessageSelection(item);
+                }}
               >
-                {item.imageUrl && item.type === "image" ? (
-                  <Link
-                    href={item.imageUrl || "#"}
-                    className={styles.imgUrlWrapper}
-                    target="_blank"
+                {isMessageSelected ? "✓" : ""}
+              </button>
+            )}
+            <div className={styles.messageContent}>
+              {!isMessageSelectionMode &&
+                item.serverId != null && (
+                <div
+                  className={styles.messageActions}
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) {
+                      setOpenMessageMenuId(null);
+                    }
+                  }}
+                >
+                  <button
+                    type="button"
+                    className={styles.messageActionTrigger}
+                    aria-label="Message options"
+                    aria-haspopup="menu"
+                    aria-expanded={isMenuOpen}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setOpenMessageMenuId(isMenuOpen ? null : messageKey);
+                    }}
                   >
-                    <Image
-                      src={item.imageUrl}
-                      alt={item.fileName || ""}
-                      width={800}
-                      height={800}
-                    />
-                  </Link>
-                ) : item.imageUrl ? (
-                 <Link
-                    href={item.imageUrl || "#"}
-                    className={styles.imgUrlWrapper}
-                    target="_blank"
-                  >
-                    <Image
-                      src={item.imageUrl}
-                      alt={item.fileName || ""}
-                      width={800}
-                      height={800}
-                    />
-                  </Link>
-                ) : null}
-                {item.text && <p className={styles.bubbleText}>{item.text}</p>}
-              </div>
+                    <FiMoreVertical aria-hidden="true" />
+                  </button>
+                  {isMenuOpen && (
+                    <div className={styles.messageActionMenu} role="menu">
+                      <button
+                        type="button"
+                        className={styles.messageActionItem}
+                        role="menuitem"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          handleReply(item);
+                        }}
+                      >
+                        <FiCornerUpLeft aria-hidden="true" />
+                        Reply
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.messageActionItem}
+                        role="menuitem"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openDeleteDialog([item]);
+                        }}
+                      >
+                        <FiTrash2 aria-hidden="true" />
+                        Delete message
+                      </button>
+                      {!item.deletedForEveryone && item.type !== "deleted" && (
+                        <button
+                          type="button"
+                          className={styles.messageActionItem}
+                          role="menuitem"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            toggleMessageSelection(item);
+                          }}
+                        >
+                          Select
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+              {item.deletedForEveryone || item.type === "deleted" ? (
+                <div
+                  className={`${styles.deletedMessage} ${
+                    item.outgoing
+                      ? styles.deletedMessageOutgoing
+                      : styles.deletedMessageIncoming
+                  }`}
+                >
+                  This message was deleted
+                </div>
+              ) : (
+                <div
+                  className={`${styles.bubble} ${
+                    item.outgoing
+                      ? styles.bubbleOutgoing
+                      : styles.bubbleIncoming
+                  }`}
+                >
+                  {hasReply && (
+                    <div className={styles.bubbleReplyQuote}>
+                      <strong>{replyAuthor}</strong>
+                      <span>{replySummary}</span>
+                    </div>
+                  )}
+                  {hasAttachment &&
+                    (imageAttachment && attachmentUrl ? (
+                      <div className={styles.imageMessage}>
+                        <Link
+                          href={attachmentUrl}
+                          className={styles.imgUrlWrapper}
+                          target="_blank"
+                          onClick={(event) => {
+                            if (isMessageSelectionMode) event.preventDefault();
+                          }}
+                        >
+                          <Image
+                            src={attachmentUrl}
+                            alt={attachmentFileName}
+                            width={800}
+                            height={600}
+                          />
+                        </Link>
+                        {attachmentFileName && (
+                          <span className={styles.attachmentCaption}>
+                            {attachmentFileName}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className={styles.fileAttachment}>
+                        <span className={styles.fileAttachmentIcon}>
+                          <FiFileText aria-hidden="true" />
+                        </span>
+                        <span className={styles.fileAttachmentDetails}>
+                          <span
+                            className={styles.fileAttachmentName}
+                            title={attachmentFileName || "Attachment"}
+                          >
+                            {attachmentFileName || "Attachment"}
+                          </span>
+                          <small>
+                            {getAttachmentTypeLabel(
+                              attachmentFileName,
+                              mimeType,
+                            )}
+                          </small>
+                        </span>
+                        {attachmentUrl && (
+                          <a
+                            className={styles.fileAttachmentDownload}
+                            href={attachmentUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            download={attachmentFileName || undefined}
+                            aria-label={`Download ${
+                              attachmentFileName || "attachment"
+                            }`}
+                            onClick={(event) => {
+                              if (isMessageSelectionMode) {
+                                event.preventDefault();
+                              }
+                            }}
+                          >
+                            <FiDownload aria-hidden="true" />
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                  {item.text && <p className={styles.bubbleText}>{item.text}</p>}
+                </div>
+              )}
               <span className={styles.bubbleTime}>{item.time}</span>
             </div>
           </div>
@@ -1057,6 +1631,10 @@ const CrmChats = () => {
                       onClick={() => {
                         pendingSelectionRef.current = `create:${Number(user.id)}`;
                         resetComposer();
+                        setSelectedMessageIds(new Set());
+                        setMessageSelectionChatId(null);
+                        setDeleteTargets([]);
+                        setOpenMessageMenuId(null);
                         setSelectedChat(null);
                         setIsOpeningChat(true);
                         setChatActionError("");
@@ -1140,6 +1718,10 @@ const CrmChats = () => {
                           pendingSelectionRef.current = `open:${chat.id}`;
                           if (String(selectedChat?.id) !== chatId) {
                             resetComposer();
+                            setSelectedMessageIds(new Set());
+                            setMessageSelectionChatId(null);
+                            setDeleteTargets([]);
+                            setOpenMessageMenuId(null);
                             setSelectedChat(null);
                             setIsOpeningChat(true);
                           } else {
@@ -1283,32 +1865,59 @@ const CrmChats = () => {
             <>
               {visibleChatError && <p role="alert">{visibleChatError}</p>}
               <header className={styles.panelHeader}>
-                <div className={styles.panelContact}>
-                  <div className={styles.panelAvatarWrap}>
-                    <Avatar
-                      name={selectedChat.name}
-                      initials={selectedChat.initials}
-                      color={selectedChat.color}
-                      size="lg"
-                    />
-                    <span
-                      className={`${styles.presenceDot} ${
-                        isOnline ? styles.presenceOnline : styles.presenceOffline
-                      }`}
-                      aria-label={isOnline ? "Online" : "Offline"}
-                    />
-                  </div>
-                  <div>
-                    <h2 className={styles.panelName}>{selectedChat?.name}</h2>
-                    <p
-                      className={`${styles.panelSub} ${
-                        isOnline ? styles.panelSubOnline : ""
-                      }`}
+                {isMessageSelectionMode ? (
+                  <div className={styles.selectionToolbar}>
+                    <button
+                      type="button"
+                      className={styles.selectionCancel}
+                      aria-label="Cancel message selection"
+                      onClick={closeDeleteDialog}
                     >
-                      {statusLabel}
-                    </p>
+                      <FiX aria-hidden="true" />
+                    </button>
+                    <strong>
+                      {selectedMessages.length} selected
+                    </strong>
+                    <button
+                      type="button"
+                      className={styles.selectionDelete}
+                      disabled={!selectedMessages.length}
+                      onClick={() => openDeleteDialog(selectedMessages)}
+                    >
+                      <FiTrash2 aria-hidden="true" />
+                      Delete
+                    </button>
                   </div>
-                </div>
+                ) : (
+                  <div className={styles.panelContact}>
+                    <div className={styles.panelAvatarWrap}>
+                      <Avatar
+                        name={selectedChat.name}
+                        initials={selectedChat.initials}
+                        color={selectedChat.color}
+                        size="lg"
+                      />
+                      <span
+                        className={`${styles.presenceDot} ${
+                          isOnline
+                            ? styles.presenceOnline
+                            : styles.presenceOffline
+                        }`}
+                        aria-label={isOnline ? "Online" : "Offline"}
+                      />
+                    </div>
+                    <div>
+                      <h2 className={styles.panelName}>{selectedChat?.name}</h2>
+                      <p
+                        className={`${styles.panelSub} ${
+                          isOnline ? styles.panelSubOnline : ""
+                        }`}
+                      >
+                        {statusLabel}
+                      </p>
+                    </div>
+                  </div>
+                )}
               </header>
 
               <div ref={messagesContainerRef} className={styles.messages}>
@@ -1328,6 +1937,27 @@ const CrmChats = () => {
                   aria-label="Choose attachment"
                   onChange={handleFileChange}
                 />
+                {replyToMessage && (
+                  <div className={styles.replyComposerPreview}>
+                    <div className={styles.replyComposerContent}>
+                      <strong>
+                        Replying to{" "}
+                        {replyToMessage.outgoing ? "yourself" : selectedChat.name}
+                      </strong>
+                      <span>
+                        {getReplyMessageSummary(replyToMessage)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className={styles.replyComposerCancel}
+                      aria-label="Cancel reply"
+                      onClick={() => setReplyToMessage(null)}
+                    >
+                      <FiX aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
                 {selectedFile && (
                   <div className={styles.attachmentPreview}>
                     <span>{selectedFile.name}</span>
@@ -1352,18 +1982,19 @@ const CrmChats = () => {
                     type="button"
                     className={styles.attachBtn}
                     aria-label="Attach file"
-                    disabled={isSendingMessage}
+                    disabled={isSendingMessage || isSendingReply}
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <FiPlus />
                   </button>
                   <input
+                    ref={messageInputRef}
                     type="text"
                     className={styles.messageInput}
                     placeholder="Type a message"
                     value={draft}
                     maxLength={MAX_MESSAGE_LENGTH}
-                    disabled={isSendingMessage}
+                    disabled={isSendingMessage || isSendingReply}
                     onChange={(e) => {
                       setDraft(e.target.value);
                       setMessageError("");
@@ -1374,13 +2005,82 @@ const CrmChats = () => {
                     className={styles.sendBtn}
                     aria-label="Send message"
                     disabled={
-                      (!draft.trim() && !selectedFile) || isSendingMessage
+                      (!draft.trim() && !selectedFile) ||
+                      isSendingMessage ||
+                      isSendingReply
                     }
                   >
                     <IoSend />
                   </button>
                 </div>
               </form>
+
+              {deleteTargets.length > 0 && (
+                <CustomPopup
+                  isOpen
+                  onClose={closeDeleteDialog}
+                  maxWidth="480px"
+                  closeIcon={!isDeletingMessages}
+                  className={styles.deletePopup}
+                >
+                  <div className={styles.deleteDialog}>
+                    <h2 id="delete-message-title">
+                      Delete{" "}
+                      {deleteTargets.length === 1
+                        ? "message"
+                        : `${deleteTargets.length} messages`}
+                      ?
+                    </h2>
+                    <p>
+                      Choose who{" "}
+                      {deleteTargets.length === 1 ? "this message" : "these messages"}{" "}
+                      should be deleted for.
+                    </p>
+                    {deleteError && (
+                      <p className={styles.deleteError} role="alert">
+                        {deleteError}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.deleteScopeOption}
+                      disabled={isDeletingMessages}
+                      onClick={() => handleDeleteMessages("me")}
+                    >
+                      <span>
+                        {isDeletingMessages ? "Deleting..." : "Delete for me"}
+                      </span>
+                      <small>Remove from your view only</small>
+                    </button>
+                    {deleteTargets.every((target) => target.outgoing) && (
+                      <button
+                        type="button"
+                        className={styles.deleteScopeOption}
+                        disabled={isDeletingMessages}
+                        onClick={() => handleDeleteMessages("everyone")}
+                      >
+                        <span>
+                          {isDeletingMessages
+                            ? "Deleting..."
+                            : "Delete for everyone"}
+                        </span>
+                        <small>
+                          Remove for everyone; others will see a deleted
+                          message
+                        </small>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.deleteCancel}
+                      disabled={isDeletingMessages}
+                      onClick={closeDeleteDialog}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </CustomPopup>
+              )}
             </>
           )}
         </section>
