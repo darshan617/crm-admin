@@ -27,9 +27,7 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
       .toLowerCase(),
   );
   const canSeeMonthlyTarget = ready && canAccessMonthlyTarget;
-  const {
-    data: monthlyTargetResponse,
-  } = useMonthlyTargetQuery(undefined, {
+  const { data: monthlyTargetResponse } = useMonthlyTargetQuery(undefined, {
     skip: collapsed || !canSeeMonthlyTarget,
   });
 
@@ -87,10 +85,8 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
     }
     return `${currencySymbol}${String(value)}`;
   };
-  const amountLabel =
-    target?.amount_label || formatTargetAmount(achievedValue);
-  const targetLabel =
-    target?.target_label || formatTargetAmount(targetValue);
+  const amountLabel = target?.amount_label || formatTargetAmount(achievedValue);
+  const targetLabel = target?.target_label || formatTargetAmount(targetValue);
   const remainingLabel =
     target?.remaining_label || formatTargetAmount(remainingValue);
   const rawPeriodLabel = target?.period_label || target?.period || "";
@@ -144,8 +140,8 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
               : isCheckin === null
                 ? "Loading..."
                 : isCheckin
-                  ? "Checked In"
-                  : "Checked Out"}
+                  ? "Toggle to Check Out"
+                  : "Toggle to Check In"}
           </span>
           <label className={styles.switch}>
             <input
@@ -284,7 +280,9 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
             <div className={styles.monthlyTargetHeading}>
               <span className={styles.monthlyTargetTitle}>{titleLabel}</span>
               {periodLabel && (
-                <span className={styles.monthlyTargetPeriod}>({periodLabel})</span>
+                <span className={styles.monthlyTargetPeriod}>
+                  ({periodLabel})
+                </span>
               )}
             </div>
             <div className={styles.monthlyTargetAchieved}>
