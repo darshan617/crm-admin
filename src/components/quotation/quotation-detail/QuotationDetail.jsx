@@ -38,6 +38,10 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
     useLazyDownloadQuotationQuery();
 
   const isApproved = quotation?.quotation_status?.toLowerCase() === "approved";
+  const rejectionReason =
+    typeof quotation?.rejection_reason === "string"
+      ? quotation.rejection_reason.trim()
+      : "";
 
   const isClosed = !isOpen;
 
@@ -173,6 +177,12 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
             {quotation?.invoice_status || quotation?.invoice || "—"}
           </strong>
         </div>
+        {rejectionReason && (
+          <div className={`${styles.qmetaField} ${styles.rejectionReason}`}>
+            <span>Rejection reason</span>
+            <strong>{rejectionReason}</strong>
+          </div>
+        )}
         <div className={styles.qmetaField}>
           <Link
             href={`/quotations/history/${quotation?.id}`}
@@ -469,7 +479,7 @@ function QuotationDetail({ badge = "New" }) {
     ? quotationDetail.data.quotation
     : [];
 
-  const orderedQuotations = [...quotations].reverse();
+  const orderedQuotations = [...quotations];
 
   if (!canSeeQuotations) return null;
 
