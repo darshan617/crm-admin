@@ -189,7 +189,7 @@
   justify-content: center;
   flex: 0 0 30px;
   width: 30px;
-  height: 36px;
+  height: 30px;
   margin-right: 4px;
   padding: 2px;
   border: 0;
@@ -425,6 +425,21 @@
   padding: 8px 20px;
   border-bottom: 1px solid #e7edf5;
   background: #ffffff;
+}
+
+.panelChatActions {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.panelChatMenuTrigger {
+  flex-basis: 36px;
+  width: 36px;
+  margin-right: 0;
+}
+
+.panelChatMenu {
+  right: 0;
 }
 
 .selectionToolbar {
@@ -1225,16 +1240,44 @@
   font-size: var(--font-size-12px);
 }
 
+.deleteConfirm {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #b42318;
+  color: #ffffff;
+  font: inherit;
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.deleteConfirm:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+.deleteConfirm:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .deleteCancel {
-  display: block;
-  margin: 12px 0 0 auto;
-  padding: 8px 13px;
+  min-height: 40px;
+  padding: 0 16px;
   border: 0;
   border-radius: 8px;
   background: #f1f5f9;
   color: #475569;
   font: inherit;
   cursor: pointer;
+}
+
+.deleteActions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
 }
 
 .deleteCancel:hover:not(:disabled) {

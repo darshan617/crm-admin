@@ -703,6 +703,8 @@ width: 87%;
 
 @media (max-width: 575px) {
   .navbar {
+    display: grid;
+    grid-template-columns: auto auto minmax(32px, 1fr) auto;
     gap: 10px;
     padding-right: 12px;
   }
@@ -719,10 +721,12 @@ width: 87%;
   }
 
   .searchWrapper {
+    grid-column: 3;
+    justify-self: end;
     flex: 0 0 36px;
     width: 36px;
     height: 36px;
-    margin-left: auto;
+    margin: 0;
   }
 
   .search {
@@ -746,16 +750,19 @@ width: 87%;
     top: 84px;
     right: 12px;
     left: 12px;
-    width: auto;
+    width: calc(100vw - 24px);
     height: 42px;
     max-width: none;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   .searchWrapperExpanded .search {
     width: 100%;
-    height: 42px;
+    height: 32px;
     padding: 0 12px;
     border-radius: 18px;
+    box-sizing: border-box;
   }
 
   .searchWrapperExpanded .search input {
@@ -767,6 +774,7 @@ width: 87%;
   }
 
   .account {
+    grid-column: 4;
     margin-left: 0;
     gap: 10px;
   }
@@ -801,6 +809,10 @@ width: 87%;
     flex-basis: 32px;
     width: 32px;
     height: 32px;
+  }
+  .searchWrapperExpanded {
+    width: calc(100vw - 24px);
+    height: 42px;
   }
   .search {
     width: 32px;
