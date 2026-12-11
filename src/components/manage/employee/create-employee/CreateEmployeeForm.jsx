@@ -166,9 +166,7 @@ const CreateEmployeeForm = ({ employeeId }) => {
           ? ""
           : String(source.max_quot_discount),
       revenue_target:
-        source?.revenue_target == null
-          ? ""
-          : String(source.revenue_target),
+        source?.revenue_target == null ? "" : String(source.revenue_target),
       status:
         matchOptionValue(source?.status || "active", optionLists.status) ||
         "active",
@@ -284,9 +282,9 @@ const CreateEmployeeForm = ({ employeeId }) => {
       newError.role = "Please select a role.";
     }
 
-    if (!formState?.max_quot_discount?.trim()) {
-      newError.max_quot_discount = "Please enter max quot discount.";
-    }
+    // if (!formState?.max_quot_discount?.trim()) {
+    //   newError.max_quot_discount = "Please enter max quot discount.";
+    // }
 
     if (!formState?.status) {
       newError.status = "Please select status.";
@@ -566,9 +564,7 @@ const CreateEmployeeForm = ({ employeeId }) => {
           </label>
 
           <label className={styles.field}>
-            <span className={styles.label}>
-              Max Quot Discount <span className={styles.required}>*</span>
-            </span>
+            <span className={styles.label}>Max Quot Discount</span>
             <input
               className={styles.input}
               name="max_quot_discount"
@@ -576,9 +572,9 @@ const CreateEmployeeForm = ({ employeeId }) => {
               value={formState?.max_quot_discount}
               onChange={handleChange}
             />
-            {error?.max_quot_discount && (
+            {/* {error?.max_quot_discount && (
               <p className={styles.errorMessage}>{error.max_quot_discount}</p>
-            )}
+            )} */}
           </label>
 
           <label className={styles.field}>

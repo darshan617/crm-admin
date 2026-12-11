@@ -26,6 +26,7 @@ import {
   useLazyGetChatQuery,
   useMarkChatReadMutation,
   usePinChatMutation,
+  useDeleteChatMutation,
   useSendReplyMutation,
   useSendMessageMutation,
   useSearchUserAndChatQuery,
@@ -34,6 +35,7 @@ import {
 import { useRouter } from "next/router";
 import Link from "next/link";
 import Image from "next/image";
+import { FaRegTrashAlt } from "react-icons/fa";
 
 const AVATAR_COLORS = [
   "#f59e0b",
@@ -72,9 +74,7 @@ const getArray = (value) => (Array.isArray(value) ? value : []);
 
 const getAttachmentFileName = (message) => {
   const fileName =
-    message?.fileName ??
-    message?.attachment_name ??
-    message?.attachment?.name;
+    message?.fileName ?? message?.attachment_name ?? message?.attachment?.name;
   if (fileName) return String(fileName);
 
   const url =
@@ -114,7 +114,9 @@ const getAttachmentTypeLabel = (fileName, mimeType) => {
   const extension = String(fileName).match(/\.([^.]+)$/)?.[1];
   if (extension) return `${extension.toUpperCase()} file`;
 
-  const mimeLabel = String(mimeType || "").split("/").pop();
+  const mimeLabel = String(mimeType || "")
+    .split("/")
+    .pop();
   return mimeLabel ? `${mimeLabel.toUpperCase()} file` : "File";
 };
 
@@ -230,35 +232,35 @@ const normalizeMessage = (message) => {
     (messageText != null && typeof messageText !== "string") ||
     Boolean(
       message?.attachment_url ||
-        message?.attachment_name ||
-        message?.attachment_image ||
-        message?.imageUrl ||
-        message?.fileName ||
-        message?.attachment ||
-        message?.file ||
-        message?.attachment?.name ||
-        message?.attachment?.url,
+      message?.attachment_name ||
+      message?.attachment_image ||
+      message?.imageUrl ||
+      message?.fileName ||
+      message?.attachment ||
+      message?.file ||
+      message?.attachment?.name ||
+      message?.attachment?.url,
     );
   const deletionMarker = Boolean(
     message?.deletedForEveryone ||
-      message?.deleted_for_everyone ||
-      message?.isDeletedForEveryone ||
-      message?.is_deleted_for_everyone ||
-      message?.isDeleted ||
-      message?.is_deleted ||
-      message?.deleted === true ||
-      message?.deleted === 1 ||
-      message?.delete_scope === "everyone" ||
-      message?.deleted_scope === "everyone" ||
-      message?.deletedAt ||
-      message?.deleted_at ||
-      message?.message_type === "deleted" ||
-      message?.message_type === "deleted_for_everyone" ||
-      message?.type === "deleted" ||
-      message?.message_status === "deleted" ||
-      message?.message === "This message was deleted" ||
-      message?.text === "This message was deleted" ||
-      message?.status === "deleted",
+    message?.deleted_for_everyone ||
+    message?.isDeletedForEveryone ||
+    message?.is_deleted_for_everyone ||
+    message?.isDeleted ||
+    message?.is_deleted ||
+    message?.deleted === true ||
+    message?.deleted === 1 ||
+    message?.delete_scope === "everyone" ||
+    message?.deleted_scope === "everyone" ||
+    message?.deletedAt ||
+    message?.deleted_at ||
+    message?.message_type === "deleted" ||
+    message?.message_type === "deleted_for_everyone" ||
+    message?.type === "deleted" ||
+    message?.message_status === "deleted" ||
+    message?.message === "This message was deleted" ||
+    message?.text === "This message was deleted" ||
+    message?.status === "deleted",
   );
   const deletedForEveryone =
     deletionMarker ||
@@ -270,7 +272,7 @@ const normalizeMessage = (message) => {
     deletedForEveryone,
     serverId: Object.prototype.hasOwnProperty.call(message, "serverId")
       ? message.serverId
-      : message?.id ?? message?.message_id ?? null,
+      : (message?.id ?? message?.message_id ?? null),
     id:
       message?.id ??
       message?.message_id ??
@@ -278,7 +280,7 @@ const normalizeMessage = (message) => {
       `${message?.sender_id ?? "message"}-${message?.clock ?? message?.time ?? Date.now()}`,
     text: deletedForEveryone
       ? "This message was deleted"
-      : message?.message ?? message?.text ?? "",
+      : (message?.message ?? message?.text ?? ""),
     outgoing: Boolean(message?.outgoing ?? message?.mine),
     time: message?.clock ?? message?.time ?? "",
     type: deletedForEveryone
@@ -288,10 +290,10 @@ const normalizeMessage = (message) => {
         : message?.type,
     imageUrl: deletedForEveryone
       ? ""
-      : message?.attachment_url ??
+      : (message?.attachment_url ??
         message?.imageUrl ??
         message?.attachment?.url ??
-        message?.attachment?.path,
+        message?.attachment?.path),
     fileName: getAttachmentFileName(message),
     mimeType:
       message?.attachment_mime_type ??
@@ -363,11 +365,7 @@ const normalizeUser = (user) => {
 };
 
 const getPresenceStatus = (item) => {
-  const status =
-    item?.status ||
-    item?.presence ||
-    item?.presence_status ||
-    "";
+  const status = item?.status || item?.presence || item?.presence_status || "";
 
   return (
     item?.is_online === true ||
@@ -420,6 +418,9 @@ const CrmChats = () => {
   const [localPinnedStates, setLocalPinnedStates] = useState(() => new Map());
   const [pinningChatId, setPinningChatId] = useState(null);
   const [pinError, setPinError] = useState(null);
+  const [deleteChatTarget, setDeleteChatTarget] = useState(null);
+  const [deleteChatError, setDeleteChatError] = useState("");
+  const [isDeletingChat, setIsDeletingChat] = useState(false);
   const fileInputRef = useRef(null);
   const messageInputRef = useRef(null);
   const messagesContainerRef = useRef(null);
@@ -431,6 +432,7 @@ const CrmChats = () => {
   const [getChat] = useLazyGetChatQuery();
   const [markChatRead] = useMarkChatReadMutation();
   const [deleteChatMessage] = useDeleteChatMessageMutation();
+  const [deleteChat] = useDeleteChatMutation();
   const [pinChat] = usePinChatMutation();
   const [sendReply, { isLoading: isSendingReply }] = useSendReplyMutation();
   const [unpinChat] = useUnpinChatMutation();
@@ -624,6 +626,16 @@ const CrmChats = () => {
   }, [chatIdQuery, employeeIdQuery, getChat, markChatRead, router]);
 
   const selectedChatId = selectedChat?.id;
+  const selectedChatMenuId =
+    selectedChatId == null ? null : `header:${String(selectedChatId)}`;
+  const selectedChatForActions = selectedChat
+    ? {
+        ...selectedChat,
+        isPinned: localPinnedStates.has(String(selectedChatId))
+          ? localPinnedStates.get(String(selectedChatId))
+          : selectedChat.isPinned,
+      }
+    : null;
   const presenceStatus =
     selectedChat?.status ||
     selectedChat?.presence ||
@@ -750,10 +762,7 @@ const CrmChats = () => {
           };
           return { ...currentChat, messages: updatedMessages };
         }
-        if (
-          message.replyToId != null &&
-          existingMessage.replyToId == null
-        ) {
+        if (message.replyToId != null && existingMessage.replyToId == null) {
           const updatedMessages = [...messages];
           updatedMessages[existingMessageIndex] = {
             ...existingMessage,
@@ -840,7 +849,9 @@ const CrmChats = () => {
         chats.splice(index, 1);
 
         const isPinned = Boolean(
-          updatedChat?.is_pinned ?? updatedChat?.pinned ?? updatedChat?.isPinned,
+          updatedChat?.is_pinned ??
+          updatedChat?.pinned ??
+          updatedChat?.isPinned,
         );
 
         if (isPinned) {
@@ -849,8 +860,7 @@ const CrmChats = () => {
         }
 
         const insertAt = chats.findIndex(
-          (item) =>
-            !Boolean(item?.is_pinned ?? item?.pinned ?? item?.isPinned),
+          (item) => !Boolean(item?.is_pinned ?? item?.pinned ?? item?.isPinned),
         );
         chats.splice(insertAt === -1 ? chats.length : insertAt, 0, updatedChat);
       }),
@@ -1232,6 +1242,63 @@ const CrmChats = () => {
     }
   };
 
+  const handleDeleteChat = (chat) => {
+    setDeleteChatTarget(chat);
+    setDeleteChatError("");
+    setOpenChatMenuId(null);
+  };
+
+  const closeDeleteChatDialog = () => {
+    if (isDeletingChat) return;
+    setDeleteChatTarget(null);
+    setDeleteChatError("");
+  };
+
+  const confirmDeleteChat = async () => {
+    if (deleteChatTarget?.id == null) return;
+
+    setIsDeletingChat(true);
+    setDeleteChatError("");
+
+    try {
+      await deleteChat({
+        chatId: deleteChatTarget.id,
+        scope: "me",
+      }).unwrap();
+
+      dispatch(apiSlice.util.invalidateTags(["chats"]));
+
+      if (
+        String(selectedChat?.id) === String(deleteChatTarget.id) ||
+        String(chatIdQuery) === String(deleteChatTarget.id)
+      ) {
+        pendingSelectionRef.current = null;
+        lastOpenedChatIdRef.current = null;
+        resetComposer();
+        setSelectedChat(null);
+        setIsOpeningChat(false);
+        setSelectedMessageIds(new Set());
+        setMessageSelectionChatId(null);
+        setDeleteTargets([]);
+
+        const query = { ...router.query };
+        delete query.chatId;
+        delete query.chatID;
+        router.replace({ pathname: router.pathname, query }, undefined, {
+          shallow: true,
+        });
+      }
+
+      setDeleteChatTarget(null);
+    } catch (error) {
+      setDeleteChatError(
+        error?.data?.message || error?.message || "Unable to delete chat.",
+      );
+    } finally {
+      setIsDeletingChat(false);
+    }
+  };
+
   const handleSend = async (event) => {
     event.preventDefault();
 
@@ -1283,8 +1350,7 @@ const CrmChats = () => {
           ...sentPayload,
           mine: sentPayload?.mine ?? true,
           outgoing: true,
-          reply_to_id:
-            sentPayload?.reply_to_id ?? replyToMessage?.serverId,
+          reply_to_id: sentPayload?.reply_to_id ?? replyToMessage?.serverId,
           replyToMessage:
             sentPayload?.replyToMessage ?? replyToMessage ?? undefined,
         }),
@@ -1362,7 +1428,9 @@ const CrmChats = () => {
       const replyAuthor =
         replyTarget?.sender_name ||
         replyTarget?.sender?.name ||
-        (replyTarget?.outgoing || replyTarget?.mine ? "You" : selectedChat?.name);
+        (replyTarget?.outgoing || replyTarget?.mine
+          ? "You"
+          : selectedChat?.name);
       const replySummary = replyTarget
         ? getReplyMessageSummary(replyTarget)
         : item.reply_text || item.reply_preview || "Original message";
@@ -1409,8 +1477,7 @@ const CrmChats = () => {
               </button>
             )}
             <div className={styles.messageContent}>
-              {!isMessageSelectionMode &&
-                item.serverId != null && (
+              {!isMessageSelectionMode && item.serverId != null && (
                 <div
                   className={styles.messageActions}
                   onBlur={(event) => {
@@ -1563,7 +1630,9 @@ const CrmChats = () => {
                         )}
                       </div>
                     ))}
-                  {item.text && <p className={styles.bubbleText}>{item.text}</p>}
+                  {item.text && (
+                    <p className={styles.bubbleText}>{item.text}</p>
+                  )}
                 </div>
               )}
               <span className={styles.bubbleTime}>{item.time}</span>
@@ -1740,19 +1809,19 @@ const CrmChats = () => {
                           });
                         }}
                       >
-                          <span className={styles.chatAvatarWrap}>
-                            <Avatar
-                              name={chat?.name}
-                              initials={chat?.initials}
-                              color={chat?.color}
+                        <span className={styles.chatAvatarWrap}>
+                          <Avatar
+                            name={chat?.name}
+                            initials={chat?.initials}
+                            color={chat?.color}
+                          />
+                          {getPresenceStatus(chat) && (
+                            <span
+                              className={styles.chatPresenceDot}
+                              aria-label="Online"
                             />
-                            {getPresenceStatus(chat) && (
-                              <span
-                                className={styles.chatPresenceDot}
-                                aria-label="Online"
-                              />
-                            )}
-                          </span>
+                          )}
+                        </span>
                         <span className={styles.chatMeta}>
                           <span className={styles.chatTopRow}>
                             <span className={styles.chatName}>
@@ -1811,6 +1880,15 @@ const CrmChats = () => {
                             : chat.isPinned
                               ? "Unpin chat"
                               : "Pin chat"}
+                        </button>
+                        <button
+                          className={styles.chatMenuItem}
+                          type="button"
+                          role="menuitem"
+                          disabled={isDeletingChat}
+                          onClick={() => handleDeleteChat(chat)}
+                        >
+                          <FaRegTrashAlt aria-hidden="true" /> Delete
                         </button>
                         {pinError?.chatId === chatId && (
                           <p className={styles.pinError} role="alert">
@@ -1875,9 +1953,7 @@ const CrmChats = () => {
                     >
                       <FiX aria-hidden="true" />
                     </button>
-                    <strong>
-                      {selectedMessages.length} selected
-                    </strong>
+                    <strong>{selectedMessages.length} selected</strong>
                     <button
                       type="button"
                       className={styles.selectionDelete}
@@ -1889,34 +1965,112 @@ const CrmChats = () => {
                     </button>
                   </div>
                 ) : (
-                  <div className={styles.panelContact}>
-                    <div className={styles.panelAvatarWrap}>
-                      <Avatar
-                        name={selectedChat.name}
-                        initials={selectedChat.initials}
-                        color={selectedChat.color}
-                        size="lg"
-                      />
-                      <span
-                        className={`${styles.presenceDot} ${
-                          isOnline
-                            ? styles.presenceOnline
-                            : styles.presenceOffline
-                        }`}
-                        aria-label={isOnline ? "Online" : "Offline"}
-                      />
+                  <>
+                    <div className={styles.panelContact}>
+                      <div className={styles.panelAvatarWrap}>
+                        <Avatar
+                          name={selectedChat.name}
+                          initials={selectedChat.initials}
+                          color={selectedChat.color}
+                          size="lg"
+                        />
+                        <span
+                          className={`${styles.presenceDot} ${
+                            isOnline
+                              ? styles.presenceOnline
+                              : styles.presenceOffline
+                          }`}
+                          aria-label={isOnline ? "Online" : "Offline"}
+                        />
+                      </div>
+                      <div>
+                        <h2 className={styles.panelName}>
+                          {selectedChat?.name}
+                        </h2>
+                        <p
+                          className={`${styles.panelSub} ${
+                            isOnline ? styles.panelSubOnline : ""
+                          }`}
+                        >
+                          {statusLabel}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h2 className={styles.panelName}>{selectedChat?.name}</h2>
-                      <p
-                        className={`${styles.panelSub} ${
-                          isOnline ? styles.panelSubOnline : ""
-                        }`}
+                    <div
+                      className={styles.panelChatActions}
+                      onBlur={(event) => {
+                        if (
+                          !event.currentTarget.contains(event.relatedTarget)
+                        ) {
+                          setOpenChatMenuId(null);
+                        }
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") setOpenChatMenuId(null);
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className={`${styles.chatMenuTrigger} ${styles.panelChatMenuTrigger}`}
+                        aria-label={`Options for ${selectedChat.name}`}
+                        aria-haspopup="menu"
+                        aria-expanded={openChatMenuId === selectedChatMenuId}
+                        onClick={() => {
+                          setPinError(null);
+                          setOpenChatMenuId((currentId) =>
+                            currentId === selectedChatMenuId
+                              ? null
+                              : selectedChatMenuId,
+                          );
+                        }}
                       >
-                        {statusLabel}
-                      </p>
+                        <FiMoreVertical aria-hidden="true" />
+                      </button>
+                      {openChatMenuId === selectedChatMenuId && (
+                        <div
+                          className={`${styles.chatMenu} ${styles.panelChatMenu}`}
+                          role="menu"
+                        >
+                          <button
+                            type="button"
+                            className={styles.chatMenuItem}
+                            role="menuitem"
+                            disabled={
+                              pinningChatId === String(selectedChatId)
+                            }
+                            onClick={() =>
+                              handlePinToggle(selectedChatForActions)
+                            }
+                          >
+                            <FiMapPin aria-hidden="true" />
+                            {pinningChatId === String(selectedChatId)
+                              ? selectedChatForActions.isPinned
+                                ? "Unpinning..."
+                                : "Pinning..."
+                              : selectedChatForActions.isPinned
+                                ? "Unpin chat"
+                                : "Pin chat"}
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.chatMenuItem}
+                            role="menuitem"
+                            disabled={isDeletingChat}
+                            onClick={() =>
+                              handleDeleteChat(selectedChatForActions)
+                            }
+                          >
+                            <FaRegTrashAlt aria-hidden="true" /> Delete
+                          </button>
+                          {pinError?.chatId === String(selectedChatId) && (
+                            <p className={styles.pinError} role="alert">
+                              {pinError.message}
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  </div>
+                  </>
                 )}
               </header>
 
@@ -1942,11 +2096,11 @@ const CrmChats = () => {
                     <div className={styles.replyComposerContent}>
                       <strong>
                         Replying to{" "}
-                        {replyToMessage.outgoing ? "yourself" : selectedChat.name}
+                        {replyToMessage.outgoing
+                          ? "yourself"
+                          : selectedChat.name}
                       </strong>
-                      <span>
-                        {getReplyMessageSummary(replyToMessage)}
-                      </span>
+                      <span>{getReplyMessageSummary(replyToMessage)}</span>
                     </div>
                     <button
                       type="button"
@@ -2033,7 +2187,9 @@ const CrmChats = () => {
                     </h2>
                     <p>
                       Choose who{" "}
-                      {deleteTargets.length === 1 ? "this message" : "these messages"}{" "}
+                      {deleteTargets.length === 1
+                        ? "this message"
+                        : "these messages"}{" "}
                       should be deleted for.
                     </p>
                     {deleteError && (
@@ -2065,8 +2221,7 @@ const CrmChats = () => {
                             : "Delete for everyone"}
                         </span>
                         <small>
-                          Remove for everyone; others will see a deleted
-                          message
+                          Remove for everyone; others will see a deleted message
                         </small>
                       </button>
                     )}
@@ -2085,6 +2240,46 @@ const CrmChats = () => {
           )}
         </section>
       </div>
+      {deleteChatTarget && (
+        <CustomPopup
+          isOpen
+          onClose={closeDeleteChatDialog}
+          maxWidth="440px"
+          closeIcon={!isDeletingChat}
+          className={styles.deletePopup}
+        >
+          <div className={styles.deleteDialog}>
+            <h2>Delete chat?</h2>
+            <p>
+              This chat will be removed from your chat list. The other person
+              will still have their copy.
+            </p>
+            {deleteChatError && (
+              <p className={styles.deleteError} role="alert">
+                {deleteChatError}
+              </p>
+            )}
+            <div className={styles.deleteActions}>
+              <button
+                type="button"
+                className={styles.deleteCancel}
+                disabled={isDeletingChat}
+                onClick={closeDeleteChatDialog}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={styles.deleteConfirm}
+                disabled={isDeletingChat}
+                onClick={confirmDeleteChat}
+              >
+                {isDeletingChat ? "Deleting..." : "Delete chat"}
+              </button>
+            </div>
+          </div>
+        </CustomPopup>
+      )}
     </div>
   );
 };

@@ -79,6 +79,25 @@
   --gap-xl: 24px;
   --gap-xxl: 25px;
 }
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary) #e7eff9;
+}
+
+/* Chrome, Edge, Safari */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #e7eff9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--primary);
+  border-radius: 10px;
+}
 
 html {
   scroll-behavior: smooth;

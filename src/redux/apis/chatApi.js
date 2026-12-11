@@ -108,6 +108,13 @@ const chatApi = apiSlice.injectEndpoints({
       }),
       providesTags: ["chats"],
     }),
+    deleteChat: builder.mutation({
+      query: ({ chatId, scope }) => ({
+        url: `chat/${chatId}/delete`,
+        method: "POST",
+        body: { scope },
+      }),
+    }),
   }),
 });
 
@@ -122,4 +129,5 @@ export const {
   useSendMessageMutation,
   useSearchUserAndChatQuery,
   useUnpinChatMutation,
+  useDeleteChatMutation,
 } = chatApi;

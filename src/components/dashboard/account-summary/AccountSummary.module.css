@@ -147,7 +147,6 @@
   color: #f7577e;
 }
 
-
 @media (max-width: 1560px) {
   .summarySection {
     padding: 15px;
@@ -219,7 +218,7 @@
     grid-template-columns: 1fr;
   }
   .dateRange {
-    flex-direction: column;
+    flex-direction: row;
     align-items: stretch;
   }
   .pageHeader h2 {

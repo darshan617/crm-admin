@@ -110,6 +110,17 @@
   border-color: #2563eb;
 }
 
+.uploadLeadBoxError {
+  border-color: #dc2626;
+}
+
+.uploadInlineError {
+  margin: 8px 0 0;
+  color: #b91c1c;
+  font-size: var(--font-size-14px);
+  text-align: left;
+}
+
 .uploadLeadIcon {
   display: flex;
   align-items: center;
@@ -353,6 +364,25 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 14px;
   margin: 8px 0 4px;
+}
+
+.importError {
+  margin: 18px 0;
+  padding: 12px 16px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: var(--font-size-14px);
+}
+
+.importError ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.importError li + li {
+  margin-top: 4px;
 }
 
 .importStat {

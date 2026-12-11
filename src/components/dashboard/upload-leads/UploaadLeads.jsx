@@ -83,6 +83,38 @@ const pickFirstArray = (...candidates) => {
 const asObject = (value) =>
   value && typeof value === "object" && !Array.isArray(value) ? value : {};
 
+const getImportErrorMessages = (payload) => {
+  const root = asObject(payload);
+  const data = asObject(root.data);
+  const errors = data.errors ?? root.errors;
+  const entries = Array.isArray(errors)
+    ? errors
+    : Object.entries(asObject(errors)).flatMap(([field, value]) =>
+        (Array.isArray(value) ? value : [value]).map((message) => ({
+          field,
+          reason: message,
+        })),
+      );
+  const messages = entries.flatMap((entry) => {
+    const details = Array.isArray(entry?.errors) ? entry.errors : [entry];
+    return details.flatMap((detail) => {
+      const reason =
+        typeof detail === "string"
+          ? detail
+          : detail?.reason || detail?.message || detail?.error;
+      if (!reason) return [];
+
+      const row = detail?.row ?? entry?.row;
+      const field = entry?.field;
+      const prefix = row != null ? `Row ${row}: ` : field ? `${field}: ` : "";
+      return [`${prefix}${reason}`];
+    });
+  });
+  const message = root.message || data.message;
+
+  return [...new Set([message, ...messages].filter(Boolean))];
+};
+
 const nestedPreview = (data) => asObject(data.preview);
 
 const extractRawPreviewRows = (data) => {
@@ -305,9 +337,11 @@ const UploaadLeads = () => {
   const fileInputRef = useRef(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [file, setFile] = useState(null);
+  const [uploadError, setUploadError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [preview, setPreview] = useState(null);
   const [mapping, setMapping] = useState({});
+  const [importErrors, setImportErrors] = useState([]);
   const [importResult, setImportResult] = useState(null);
 
   const [previewLeadsUpload, { isLoading: isPreviewLoading }] =
@@ -328,10 +362,11 @@ const UploaadLeads = () => {
   const selectFile = (selectedFile) => {
     if (!selectedFile) return;
     if (!isAcceptedFile(selectedFile)) {
-      showToast("Please choose a .csv, .xls, or .xlsx file.", "warning");
+      setUploadError("Please choose a .csv, .xls, or .xlsx file.");
       return;
     }
     setFile(selectedFile);
+    setUploadError("");
   };
 
   const handleFileChange = (event) => {
@@ -359,11 +394,13 @@ const UploaadLeads = () => {
     setStepIndex(0);
     setPreview(null);
     setMapping({});
+    setImportErrors([]);
     setImportResult(null);
   };
 
   const handleDifferentFile = () => {
     setFile(null);
+    setUploadError("");
     resetToUpload();
   };
 
@@ -371,43 +408,44 @@ const UploaadLeads = () => {
     event.preventDefault();
 
     if (!file) {
-      showToast("Please select a leads file to upload.", "warning");
+      setUploadError("Please select a leads file to upload.");
       return;
     }
 
+    setUploadError("");
     const body = new FormData();
     body.append("file", file);
 
     try {
       const response = await previewLeadsUpload({ body }).unwrap();
       if (response?.success === false) {
-        showToast(
-          response.message || "Could not preview the leads file.",
-          "error",
-        );
+        const message = response.message || "Could not preview the leads file.";
+        setUploadError(message);
+        showToast(message, "error");
         return;
       }
 
       const normalized = normalizePreviewResponse(response, file.name);
       if (!normalized.importToken) {
-        showToast(
-          "Preview succeeded but import token is missing. Please try again.",
-          "error",
-        );
+        const message =
+          "Preview succeeded but import token is missing. Please try again.";
+        setUploadError(message);
+        showToast(message, "error");
         return;
       }
 
       setPreview(normalized);
       setMapping(normalized.mapping);
+      setImportErrors([]);
       setImportResult(null);
       setStepIndex(1);
     } catch (error) {
-      showToast(
+      const message =
         error?.data?.message ||
-          error?.message ||
-          "Could not preview the leads file.",
-        "error",
-      );
+        error?.message ||
+        "Could not preview the leads file.";
+      setUploadError(message);
+      showToast(message, "error");
     }
   };
 
@@ -437,6 +475,7 @@ const UploaadLeads = () => {
       return;
     }
 
+    setImportErrors([]);
     try {
       const response = await confirmLeadsUpload({
         body: {
@@ -446,14 +485,29 @@ const UploaadLeads = () => {
       }).unwrap();
 
       if (response?.success === false) {
+        const messages = getImportErrorMessages(response);
+        setImportErrors(
+          messages.length ? messages : ["Could not import leads."],
+        );
         showToast(response.message || "Could not import leads.", "error");
         return;
       }
 
       setImportResult(response);
+      setImportErrors([]);
       setStepIndex(2);
       showToast(response?.message || "Leads imported successfully.", "success");
     } catch (error) {
+      const payload = error?.data || error;
+      const messages = getImportErrorMessages(payload);
+      setImportErrors(
+        messages.length
+          ? messages
+          : [
+              error?.message ||
+                "Could not import leads. Please review the file and try again.",
+            ],
+      );
       showToast(
         error?.data?.message || error?.message || "Could not import leads.",
         "error",
@@ -544,7 +598,7 @@ const UploaadLeads = () => {
               Upload CSV/Excel, then match columns like Phone → Mobile
             </p>
             <button
-              className={`${styles.uploadLeadBox} ${isDragging ? styles.uploadLeadBoxActive : ""}`}
+              className={`${styles.uploadLeadBox} ${isDragging ? styles.uploadLeadBoxActive : ""} ${uploadError ? styles.uploadLeadBoxError : ""}`}
               type="button"
               onClick={() => fileInputRef.current?.click()}
               onDragOver={handleDragOver}
@@ -560,6 +614,11 @@ const UploaadLeads = () => {
               </div>
               <div className={styles.uploadLeadFormat}>.csv, .xls, .xlsx</div>
             </button>
+            {uploadError && (
+              <p className={styles.uploadInlineError} role="alert">
+                {uploadError}
+              </p>
+            )}
             <input
               ref={fileInputRef}
               type="file"
@@ -612,6 +671,17 @@ const UploaadLeads = () => {
                 renderFieldSelect(field, { required: true }),
               )}
             </div>
+
+            {importErrors.length > 0 && (
+              <div className={styles.importError} role="alert">
+                <strong>Import failed</strong>
+                <ul>
+                  {importErrors.map((message, index) => (
+                    <li key={`${message}-${index}`}>{message}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <h4 className={styles.moreFieldsTitle}>More Fields (optional)</h4>
             <div className={`form-grid ${styles.optionalGrid}`}>
