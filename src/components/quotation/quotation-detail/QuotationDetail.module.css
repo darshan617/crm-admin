@@ -21,6 +21,11 @@
   min-width: 140px;
 }
 
+.rejectionReason strong {
+  color: #b42318;
+  overflow-wrap: anywhere;
+}
+
 .quotationActivityLink {
   display: inline-flex;
   align-items: center;

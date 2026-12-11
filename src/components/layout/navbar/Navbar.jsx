@@ -195,8 +195,7 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
       )
     : [];
   const isWaitingForSearch =
-    searchTerm.trim().length >= 2 &&
-    searchTerm.trim() !== debouncedSearchTerm;
+    searchTerm.trim().length >= 2 && searchTerm.trim() !== debouncedSearchTerm;
 
   const handleSearchIconClick = () => {
     if (
@@ -289,6 +288,28 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
       localStorage.removeItem("UP");
       router.push("/auth/login");
     }
+  };
+
+  const urlHandle = (item) => {
+    if (item?.type === "lead") {
+      return `/leads/leads-details/${item?.id}`;
+    }
+    if (item?.type === "follow_up") {
+      return `/follow-up/follow-up-details?id=${item?.id}`;
+    }
+    if (item?.type === "quotation") {
+      return `/quotations/quotation-detail/${item?.id}`;
+    }
+    if (item?.type === "deal") {
+      return `/crm-deals/${item?.id}`;
+    }
+    if (item?.type === "customer") {
+      return `/crm-deals/${item?.id}`;
+    }
+    if (item?.type === "employee") {
+      return `/manage/employee/employee-details/${item?.id}`;
+    }
+    return "#";
   };
 
   useEffect(() => {
@@ -411,9 +432,9 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
                       <span>{group.count}</span>
                     </h2>
                     {group.items.map((item) => (
-                      <a
+                      <Link
                         className={styles.searchResultItem}
-                        href={item.url}
+                        href={urlHandle(item)}
                         key={`${item.type}-${item.id}`}
                         onClick={() => {
                           setSearchOpen(false);
@@ -422,7 +443,7 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
                       >
                         <strong>{item.title}</strong>
                         {item.subtitle && <small>{item.subtitle}</small>}
-                      </a>
+                      </Link>
                     ))}
                   </section>
                 ))

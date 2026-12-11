@@ -19,6 +19,7 @@ const LoginForm = () => {
   const [login, { isLoading }] = useLoginMutation();
 
   const handleLogin = async (e) => {
+    e.preventDefault();
     try {
       const res = await login({
         body: {
@@ -73,7 +74,7 @@ const LoginForm = () => {
             <p className={styles.subtitle}>Sign in to continue.</p>
           </div>
 
-          <div className={styles.form}>
+          <form className={styles.form} onSubmit={handleLogin}>
             <div className={styles.field}>
               <label htmlFor="email" className={styles.label}>
                 Email <span className={styles.required}>*</span>
@@ -122,13 +123,13 @@ const LoginForm = () => {
             </div>
 
             <button
-              onClick={handleLogin}
+              type="submit"
               disabled={isLoading}
               className={styles.button}
             >
               {isLoading ? "Logging in..." : "Login"}
             </button>
-          </div>
+          </form>
 
           <p className={styles.copyright}>
             © {new Date().getFullYear()} Tizzy Group. All rights reserved.

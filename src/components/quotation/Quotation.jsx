@@ -546,6 +546,10 @@ const Quotation = () => {
       const contact = getContact(quotation);
       const assignee = getAssignee(quotation);
       const rowStatus = getStatus(quotation);
+      const rejectionReason =
+        typeof quotation?.rejection_reason === "string"
+          ? quotation.rejection_reason.trim()
+          : "";
       const isMenuOpen = view.activeQuotationId === quotation?.id;
       const approved = isApproved(quotation);
       console.log(activeTab, approved, canRequestDiscount, "ss");
@@ -617,6 +621,11 @@ const Quotation = () => {
             <span className={`badge ${getStatusClass(rowStatus)}`}>
               {rowStatus}
             </span>
+            {rejectionReason && (
+              <p className={styles.rejectionReason}>
+                <strong>Rejection reason:</strong> {rejectionReason}
+              </p>
+            )}
           </td>
 
           {customerTab && (
