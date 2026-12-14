@@ -8,6 +8,11 @@ const nextConfig = {
         hostname: "stagingsuperadmin.tizzygroup.com",
         pathname: "/storage/**",
       },
+      {
+        protocol: "https",
+        hostname: "stagingsuperadmin.tizzygroup.com",
+        pathname: "/crm/settings/company-profile/**",
+      },
     ],
   },
   reactStrictMode: true,

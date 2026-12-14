@@ -161,6 +161,15 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
   const { data: profileResponse } = useMyProfileQuery(undefined, {
     skip: !userCookie,
   });
+  const companyLogoSrc = resolveAvatarUrl(
+    profileResponse?.data?.company_logo_url ||
+      profileResponse?.data?.company_logo,
+  );
+  const [failedCompanyLogoSrc, setFailedCompanyLogoSrc] = useState("");
+  const displayCompanyLogoSrc =
+    companyLogoSrc && companyLogoSrc !== failedCompanyLogoSrc
+      ? companyLogoSrc
+      : "/logo.png";
   const profile = profileResponse?.data?.profile;
   const displayName = profile?.name || userData?.name || "";
   const nameInitial = displayName.trim().charAt(0).toUpperCase() || "-";
@@ -348,12 +357,13 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
         <Link href={"/"} className={styles.brand}>
           <Image
             className={styles.brandLogo}
-            src="/logo.png"
+            src={displayCompanyLogoSrc}
             alt="Tizz Group"
             width={150}
             height={42}
             priority
             unoptimized
+            onError={() => setFailedCompanyLogoSrc(companyLogoSrc)}
           />
         </Link>
 

@@ -152,6 +152,9 @@ const normalizeFollowUp = (item, index) => {
       item.phone || item.mobile || customer.phone || customer.mobile,
     ),
     status: getStatus(item.status || item.lead_status),
+    note: getText(
+      item.follow_up_note || item.follow_up_detail?.follow_up_note || item.note,
+    ),
     assignee: {
       name: getText(assigneeName),
       letter: getInitial(assigneeName),
@@ -829,6 +832,7 @@ const Followup = () => {
 
                     <td>Customer Name</td>
                     <td>Contact Information</td>
+                    <td>Follow Up Note</td>
                     <td className={styles.statusCol}>Status</td>
                     <td>Follow Up Date</td>
                   </tr>
@@ -837,13 +841,13 @@ const Followup = () => {
                 <tbody className="table-body">
                   {isLoading || isFetching ? (
                     <tr>
-                      <td colSpan={5} className="text-center py-5">
+                      <td colSpan={6} className="text-center py-5">
                         Loading follow-ups...
                       </td>
                     </tr>
                   ) : isError ? (
                     <tr>
-                      <td colSpan={5} className="text-center py-5">
+                      <td colSpan={6} className="text-center py-5">
                         <p>{errorMessage}</p>
 
                         <button type="button" onClick={refetch}>
@@ -853,7 +857,7 @@ const Followup = () => {
                     </tr>
                   ) : followups.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="text-center py-5">
+                      <td colSpan={6} className="text-center py-5">
                         No follow-ups found.
                       </td>
                     </tr>
@@ -896,6 +900,14 @@ const Followup = () => {
                             <h5>{f?.email}</h5>
                             <p>{f?.phone}</p>
                           </div>
+                        </td>
+
+                        <td
+                          className={styles.noteCell}
+                          data-label="Follow Up Note"
+                          title={f?.note || "-"}
+                        >
+                          {f?.note || "-"}
                         </td>
 
                         {/* Status */}

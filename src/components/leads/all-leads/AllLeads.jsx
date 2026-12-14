@@ -18,9 +18,9 @@ import {
 
 const TABS = [
   { label: "All Leads", query: "all", moduleKey: "leads" },
-  { label: "JD Leads", query: "justdial", moduleKey: "jd_leads" },
+  { label: "JD", query: "justdial", moduleKey: "jd_leads" },
   {
-    label: "Exhibition Leads",
+    label: "Exhibition",
     query: "exhibition",
     moduleKey: "exhibition_leads",
   },
@@ -336,12 +336,10 @@ export default function AllLeads({
   const [searchInput, setSearchInput] = useState(search);
   const searchTimer = useRef(null);
   const { showToast } = useToast();
-  const {
-    data: assignEmployeesResponse,
-    isLoading: isLoadingAssignEmployees,
-  } = useGetLeadAssignEmployeesQuery(undefined, {
-    skip: !assignOpen,
-  });
+  const { data: assignEmployeesResponse, isLoading: isLoadingAssignEmployees } =
+    useGetLeadAssignEmployeesQuery(undefined, {
+      skip: !assignOpen,
+    });
   const [assignLeads, { isLoading: isAssigningLeads }] =
     useAssignLeadsMutation();
   const [deleteLeads, { isLoading: isDeletingLeads }] =
@@ -503,10 +501,7 @@ export default function AllLeads({
         },
       }).unwrap();
 
-      showToast(
-        response?.message || "Leads assigned successfully.",
-        "success",
-      );
+      showToast(response?.message || "Leads assigned successfully.", "success");
       closeAssignPopup();
       setSelectedIds([]);
     } catch (error) {
@@ -526,7 +521,10 @@ export default function AllLeads({
       }).unwrap();
 
       if (response?.success === false) {
-        showToast(response?.message || "Unable to delete selected leads.", "error");
+        showToast(
+          response?.message || "Unable to delete selected leads.",
+          "error",
+        );
         return;
       }
 
@@ -891,7 +889,9 @@ export default function AllLeads({
 
             <div className={styles.employeeGrid} role="radiogroup">
               {isLoadingAssignEmployees ? (
-                <div className={styles.employeeLoading}>Loading employees...</div>
+                <div className={styles.employeeLoading}>
+                  Loading employees...
+                </div>
               ) : employees.length === 0 ? (
                 <div className={styles.employeeLoading}>
                   No employees available.
@@ -916,17 +916,19 @@ export default function AllLeads({
                       <span
                         className={styles.employeeAvatar}
                         style={{
-                          background:
-                            [
-                              "#7c78a8",
-                              "#6a9aab",
-                              "#b8a05f",
-                              "#4d91ad",
-                              "#b13b77",
-                            ][index % 5],
+                          background: [
+                            "#7c78a8",
+                            "#6a9aab",
+                            "#b8a05f",
+                            "#4d91ad",
+                            "#b13b77",
+                          ][index % 5],
                         }}
                       >
-                        {String(employee.name || "-").trim().charAt(0).toUpperCase()}
+                        {String(employee.name || "-")
+                          .trim()
+                          .charAt(0)
+                          .toUpperCase()}
                       </span>
                       <span className={styles.employeeName}>
                         {employee.name || "-"}

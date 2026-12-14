@@ -85,6 +85,21 @@ const followUpApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["followUp"],
     }),
+    getShareMeetingOptions: builder.query({
+      query: ({ leadId }) => ({
+        url: `/followups/${leadId}/share-meeting`,
+        method: "GET",
+      }),
+      providesTags: ["followUp"],
+    }),
+    shareMeeting: builder.mutation({
+      query: ({ leadId, body }) => ({
+        url: `/followups/${leadId}/share-meeting`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["followUp"],
+    }),
   }),
 });
 
@@ -97,4 +112,6 @@ export const {
   useDownloadFollowUpsMutation,
   useFollowUpDetailQuery,
   useAddFollowUpMutation,
+  useGetShareMeetingOptionsQuery,
+  useShareMeetingMutation,
 } = followUpApi;

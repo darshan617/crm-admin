@@ -10,12 +10,21 @@ import { useMonthlyTargetQuery } from "@/redux/apis/crmDeals";
 import {
   useAttendanceStatusQuery,
   useAttendanceUpdateMutation,
+  useMyProfileQuery,
 } from "@/redux/apis/authApi";
 
 const Sidebar = ({ collapsed, onExpandSidebar }) => {
   const [manageOpen, setManageOpen] = useState(false);
   const { canView, loginAs, ready } = usePermissions();
   console.log(loginAs, "loginAs");
+  const { data: profileResponse } = useMyProfileQuery(undefined, {
+    skip: !ready,
+  });
+  const followUpsCount = Number(
+    profileResponse?.data?.followups_count ??
+      profileResponse?.data?.followups?.total ??
+      0,
+  );
 
   const [isCheckin, setIsCheckin] = useState(null);
   const [attendanceUpdate, { isLoading: isStatusUpdating }] =
@@ -255,6 +264,11 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
                   </span>
 
                   <span className={styles.navLabel}>{item.name}</span>
+                  {item.key === "follow-up" && followUpsCount > 0 && (
+                    <span className={styles.navCount} aria-hidden="true">
+                      {followUpsCount}
+                    </span>
+                  )}
                 </Link>
               );
             })}
