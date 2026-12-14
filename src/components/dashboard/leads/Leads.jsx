@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import styles from "@/components/dashboard/leads/Leads.module.css";
-import { LuFileDown, LuX } from "react-icons/lu";
+import { LuUpload, LuX } from "react-icons/lu";
 import { IoMdArrowBack } from "react-icons/io";
 import { FaRegTrashAlt } from "react-icons/fa";
 import {
@@ -70,6 +70,8 @@ const Leads = () => {
   const { showToast } = useToast();
   const router = useRouter();
   const documentInputRef = useRef(null);
+  const [documentType, setDocumentType] = useState("PAN Card");
+  const [isDraggingDocuments, setIsDraggingDocuments] = useState(false);
   const [formData, setFormData] = useState({
     customer_detail: {
       salutation: "",
@@ -501,9 +503,7 @@ const Leads = () => {
     }
   };
 
-  const handleDocumentSelect = (event) => {
-    const selectedFiles = Array.from(event.target.files ?? []);
-    event.target.value = "";
+  const addDocuments = (selectedFiles) => {
     if (selectedFiles.length === 0) return;
 
     const accepted = [];
@@ -536,6 +536,18 @@ const Leads = () => {
       ...prev,
       documents: [...prev.documents, ...accepted],
     }));
+  };
+
+  const handleDocumentSelect = (event) => {
+    const selectedFiles = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    addDocuments(selectedFiles);
+  };
+
+  const handleDocumentDrop = (event) => {
+    event.preventDefault();
+    setIsDraggingDocuments(false);
+    addDocuments(Array.from(event.dataTransfer.files ?? []));
   };
 
   const handleDocumentRemove = (index) => {
@@ -646,6 +658,7 @@ const Leads = () => {
         "follow_up_detail",
         JSON.stringify(formData.follow_up_detail),
       );
+      formBody.append("document_type", documentType);
 
       formData.documents.forEach((file) => {
         formBody.append("documents[]", file);
@@ -675,6 +688,7 @@ const Leads = () => {
       if (res?.data?.success) {
         showToast(res?.data?.message, "success");
         router?.push("/leads");
+        setDocumentType("PAN Card");
         setFormData({
           customer_detail: {
             salutation: "",
@@ -1900,9 +1914,19 @@ const Leads = () => {
             </div>
 
             {/* ADD DOCUMENT */}
-            <div className="document-section">
-              <h3>Add Document</h3>
-
+            <section className={styles.documentCard}>
+              <div className={styles.documentHeader}>
+                <span className={styles.documentHeaderIcon}>
+                  <LuUpload size={24} />
+                </span>
+                <div>
+                  <h3>Add Document</h3>
+                  <p>
+                    PDF, JPG, PNG, DOC or DOCX. Max 10 MB each. Pick a type,
+                    then drop or click to upload.
+                  </p>
+                </div>
+              </div>
               <input
                 ref={documentInputRef}
                 type="file"
@@ -1911,49 +1935,66 @@ const Leads = () => {
                 className={styles.hiddenFileInput}
                 onChange={handleDocumentSelect}
               />
+              <div className={styles.documentTypeField}>
+                <label htmlFor="lead-document-type">Document Type</label>
+                <div className={styles.documentSelectWrap}>
+                  <select
+                    id="lead-document-type"
+                    name="document_type"
+                    value={documentType}
+                    onChange={(event) => setDocumentType(event.target.value)}
+                  >
+                    <option value="PAN Card">PAN Card</option>
+                    <option value="GST Certificate">GST Certificate</option>
+                    <option value="Address Proof">Address Proof</option>
+                    <option value="Company Registration">
+                      Company Registration
+                    </option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
               <button
                 type="button"
-                className={styles.uploadBox}
+                className={`${styles.uploadBox} ${isDraggingDocuments ? styles.uploadBoxDragging : ""}`}
                 onClick={() => documentInputRef.current?.click()}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setIsDraggingDocuments(true);
+                }}
+                onDragLeave={() => setIsDraggingDocuments(false)}
+                onDrop={handleDocumentDrop}
               >
-                <div className={styles.uploadIcon}>
-                  <LuFileDown size={24} />
-                </div>
-                <p>Click to Upload</p>
+                <LuUpload size={28} className={styles.documentUploadIcon} />
+                <p>Click to upload or drag files here</p>
                 <span className={styles.uploadFormats}>
-                  PDF, Word, JPG, and PNG. Max size 10 MB.
+                  PDF - JPG - PNG - DOC - DOCX
                 </span>
               </button>
-              <p className="text-warning m-0 mt-1">
-                Eg: Aadhar Card, Pan Card, GST Certificate, etc{" "}
-              </p>
-
-              {formData?.documents?.length > 0 && (
-                <div className={styles.uploadedStatus}>
-                  <div className={styles.uploadTitle}>
-                    <span>Attached Files</span>
-                  </div>
-
-                  {formData?.documents?.map((file, index) => (
-                    <div
-                      className={styles.fileItem}
-                      key={`${file.name}-${index}`}
-                    >
-                      <span className={styles.fileName} title={file.name}>
-                        {file.name}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`Remove ${file.name}`}
-                        onClick={() => handleDocumentRemove(index)}
-                      >
-                        <FaRegTrashAlt className={styles.uploaded} />
-                      </button>
-                    </div>
-                  ))}
+              <div className={styles.uploadedStatus}>
+                <div className={styles.uploadTitle}>
+                  <span>Selected files</span>
                 </div>
-              )}
-            </div>
+
+                {formData?.documents?.map((file, index) => (
+                  <div
+                    className={styles.fileItem}
+                    key={`${file.name}-${index}`}
+                  >
+                    <span className={styles.fileName} title={file.name}>
+                      {file.name}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${file.name}`}
+                      onClick={() => handleDocumentRemove(index)}
+                    >
+                      <FaRegTrashAlt className={styles.uploaded} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
         </div>
 

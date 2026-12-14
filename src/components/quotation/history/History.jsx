@@ -183,7 +183,9 @@ const History = () => {
               {summary?.status || summary?.responded_by?.email || "-"}
             </h3>
 
-            <small>{summary?.responded_by?.email || "-"}</small>
+            <small>
+              {summary?.responded_by?.email || "-"} at {summary?.responded_at}
+            </small>
           </div>
 
           <div className={`${styles.summaryCard} rpt-kpi tone-purple`}>
@@ -191,17 +193,19 @@ const History = () => {
 
             <h3>{invoice?.send_count ?? 0}</h3>
 
-            <small>{invoice?.responded_by?.email || "-"}</small>
+            {invoice?.shared_emails?.map((item, idx) => {
+              return <small className="m-0">{item}</small>;
+            })}
           </div>
 
           <div className={`${styles.summaryCard} rpt-kpi tone-orange`}>
             <p>Invoice approved by</p>
-
             <h3 className="text-capitalize">
               {invoice?.status || invoice?.responded_by?.email || "-"}
             </h3>
-
-            <small>{invoice?.responded_by?.email || "-"}</small>
+            <small>
+              {invoice?.responded_by?.email || "-"} at {invoice?.responded_at}
+            </small>
           </div>
         </div>
 

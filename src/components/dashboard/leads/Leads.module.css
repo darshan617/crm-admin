@@ -667,12 +667,147 @@
   line-height: 1.45;
 }
 
+.documentCard {
+  width: 100%;
+  padding: 22px;
+  border: 1px solid #d7e6f8;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #f8fbff 0%, #fff 70%);
+  box-sizing: border-box;
+}
+
+.documentHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.documentHeaderIcon {
+  display: inline-flex;
+  flex: 0 0 52px;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  background: #e7f0ff;
+  color: #075bb3;
+}
+
+.documentHeader h3 {
+  margin: 2px 0 6px;
+  color: #263445;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.documentHeader p {
+  margin: 0;
+  color: #5b6472;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.documentTypeField {
+  margin-bottom: 14px;
+}
+
+.documentTypeField label {
+  display: block;
+  margin-bottom: 8px;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.documentSelectWrap {
+  position: relative;
+}
+
+.documentSelectWrap select {
+  width: 100%;
+  height: 47px;
+  padding: 0 14px;
+  border: 1px solid #0865b5;
+  border-radius: 10px;
+  background-color: #fff;
+  color: #111827;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.documentCard .uploadBox {
+  min-height: 174px;
+  gap: 4px;
+  border: 1px dashed #91baff;
+  border-radius: 12px;
+  background: #f5f8fc;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.documentCard .uploadBoxDragging,
+.documentCard .uploadBox:hover {
+  border-color: #075bb3;
+  background: #edf5ff;
+}
+
+.documentUploadIcon {
+  color: #075bb3;
+}
+
+.documentCard .uploadBox p {
+  margin-top: 6px;
+  color: #263445;
+  font-size: 16px;
+}
+
+.documentCard .uploadFormats {
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.documentCard .uploadedStatus {
+  margin-top: 26px;
+}
+
+.documentCard .uploadTitle {
+  margin-bottom: 8px;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .uploadFormats {
   display: block;
   margin-top: 4px;
   font-size: 12px;
   color: #6b7280;
 }
+
+@media (max-width: 575px) {
+  .documentCard {
+    padding: 16px;
+  }
+
+  .documentHeader {
+    gap: 10px;
+  }
+
+  .documentHeaderIcon {
+    flex-basis: 44px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .documentHeader h3 {
+    font-size: 18px;
+  }
+}
+
 .errorMessage {
   display: block;
   margin-top: 4px;

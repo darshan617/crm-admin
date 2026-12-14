@@ -185,6 +185,27 @@
   white-space: nowrap;
 }
 
+.navCount {
+  display: inline-flex;
+  flex: px;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 25px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #f50000;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.active .navCount {
+  background: #fff;
+  color: #0759ad;
+}
+
 .footer {
   display: flex;
   flex-direction: column;
@@ -206,7 +227,11 @@
   overflow: hidden;
   border-radius: 18px;
   background:
-    radial-gradient(circle at 96% 92%, rgba(255, 255, 255, 0.11) 0 26px, transparent 27px),
+    radial-gradient(
+      circle at 96% 92%,
+      rgba(255, 255, 255, 0.11) 0 26px,
+      transparent 27px
+    ),
     linear-gradient(145deg, #0758aa 0%, #0954a1 58%, #073e82 100%);
   box-shadow: 0 5px 12px rgba(7, 89, 173, 0.18);
   color: #fff;
@@ -328,7 +353,8 @@
 
 .collapsed .sectionLabel,
 .collapsed .navLabel,
-.collapsed .chevron {
+.collapsed .chevron,
+.collapsed .navCount {
   display: none;
 }
 

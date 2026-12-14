@@ -247,7 +247,7 @@ const mapItems = (list, prefix) =>
 
     status: item.status || "inactive",
 
-    leads: item.leads ?? null,
+    leads: item.leads_count ?? null,
 
     createdOn: item.created_at,
   }));
