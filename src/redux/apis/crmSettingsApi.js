@@ -186,6 +186,15 @@ const crmSettingsApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["crmLeads"],
     }),
+
+    uploadCompanyProfileLogo: builder.mutation({
+      query: ({ body }) => ({
+        url: "/settings/company-profile/logo",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["crmLeads", "auth"],
+    }),
   }),
 });
 
@@ -213,4 +222,5 @@ export const {
   useLeadsDesignationSearchQuery,
   useCompanyProfileQuery,
   useUploadCompanyProfileMutation,
+  useUploadCompanyProfileLogoMutation,
 } = crmSettingsApi;

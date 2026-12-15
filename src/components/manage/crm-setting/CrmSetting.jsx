@@ -24,6 +24,7 @@ import styles from "@/components/manage/crm-setting/crmSetting.module.css";
 
 import CustomPopup from "@/common-components/custom-popup/CustomPopup";
 import CompanyProfilePdf from "@/components/manage/crm-setting/CompanyProfilePdf";
+import CompanyProfileLogo from "@/components/manage/crm-setting/CompanyProfileLogo";
 
 import {
   useLeadsSourceQuery,
@@ -684,7 +685,10 @@ export default function CrmSetting() {
         </div>
 
         {isCompanyProfile ? (
-          <CompanyProfilePdf canEdit={canEditSetting} />
+          <div className={styles.profileSettingsStack}>
+            <CompanyProfileLogo canEdit={canEditSetting} />
+            <CompanyProfilePdf canEdit={canEditSetting} />
+          </div>
         ) : (
           <>
             {summaryCards.length > 0 && (

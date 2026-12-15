@@ -103,7 +103,9 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
     .trim()
     .replace(/^[\s([{]+|[\s)\]}]+$/g, "");
   const titleLabel = target?.title || "Monthly Target";
-
+  const isRouteActive = (url) => {
+    return currentPath === url || currentPath.startsWith(`${url}/`);
+  };
   useEffect(() => {
     if (!data?.data?.can_check_in) {
       setIsCheckin(true);
@@ -225,7 +227,7 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
                       inert={!manageOpen}
                     >
                       {visibleChildren.map((child) => {
-                        const childActive = currentPath === child.url;
+                        const childActive = isRouteActive(child.url);
 
                         return (
                           <Link
@@ -247,7 +249,7 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
               if (!canView(item.moduleKey)) return null;
 
               const active =
-                currentPath === item.url ||
+                isRouteActive(item.url) ||
                 (item.key === "dashboard" && currentPath === "/");
 
               return (
@@ -275,7 +277,6 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
           </React.Fragment>
         ))}
       </nav>
-
       <div className={styles.footer}>
         <Link
           className={styles.chat}
