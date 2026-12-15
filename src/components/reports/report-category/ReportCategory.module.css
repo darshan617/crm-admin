@@ -95,6 +95,143 @@
 }
 
 
+.reportList {
+  margin-top: 24px;
+}
+
+.reportListCard {
+  background: #fff;
+  border: 1px solid #e7e9eb;
+  border-radius: 16px;
+  padding: 22px 22px 12px;
+  box-shadow: 5px 5px 10px rgba(80, 145, 197, 0.08);
+}
+
+.reportListCard h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.reportListCard > p {
+  margin: 4px 0 16px;
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.reportEmpty {
+  margin: 8px 0 16px;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.reportTableWrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.reportTable {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: separate;
+  border-spacing: 0 12px;
+}
+
+.reportTable th {
+  padding: 14px 18px;
+  background: #e8f1fc;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.reportTable th:first-child {
+  border-radius: 10px 0 0 10px;
+  text-align: left;
+  width: 42%;
+}
+
+.reportTable th:last-child {
+  border-radius: 0 10px 10px 0;
+}
+
+.reportTable td {
+  padding: 16px 18px;
+  background: #fff;
+  border-top: 1px solid #e6edf5;
+  border-bottom: 1px solid #e6edf5;
+  color: #334155;
+  font-size: 14px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.reportTable td:first-child {
+  border-left: 1px solid #e6edf5;
+  border-radius: 12px 0 0 12px;
+  text-align: left;
+}
+
+.reportTable td:last-child {
+  border-right: 1px solid #e6edf5;
+  border-radius: 0 12px 12px 0;
+}
+
+.reportName {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reportName strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.reportName span {
+  font-size: 12px;
+  color: #7c8aa5;
+}
+
+.reportActions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.reportAction {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dbe3ee;
+  border-radius: 50%;
+  background: #fff;
+  color: #64748b;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.reportAction:hover {
+  border-color: #0355ac;
+  color: #0355ac;
+}
+
+.reportAction:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.reportAction:disabled:hover {
+  border-color: #dbe3ee;
+  color: #64748b;
+}
+
 @media (max-width: 768px ){
   .rptCats {
     grid-template-columns: repeat(3, 1fr);

@@ -94,6 +94,8 @@ const CreateEmployeeForm = ({ employeeId }) => {
     manager: "",
     max_quot_discount: "",
     revenue_target: "",
+    shift_start: "09:30",
+    shift_end: "18:30",
     status: "active",
     jd_lead_assign: "no",
   });
@@ -167,6 +169,8 @@ const CreateEmployeeForm = ({ employeeId }) => {
           : String(source.max_quot_discount),
       revenue_target:
         source?.revenue_target == null ? "" : String(source.revenue_target),
+      shift_start: String(source?.shift_start || "09:30").slice(0, 5),
+      shift_end: String(source?.shift_end || "18:30").slice(0, 5),
       status:
         matchOptionValue(source?.status || "active", optionLists.status) ||
         "active",
@@ -314,6 +318,8 @@ const CreateEmployeeForm = ({ employeeId }) => {
         manager: formState?.manager,
         max_quot_discount: formState?.max_quot_discount,
         revenue_target: formState?.revenue_target,
+        shift_start: formState?.shift_start,
+        shift_end: formState?.shift_end,
         status: formState?.status || "active",
         jd_lead_assign: formState?.jd_lead_assign,
       };
@@ -591,6 +597,34 @@ const CreateEmployeeForm = ({ employeeId }) => {
             />
             {error?.revenue_target && (
               <p className={styles.errorMessage}>{error.revenue_target}</p>
+            )}
+          </label>
+
+          <label className={styles.field}>
+            <span className={styles.label}>Shift Start</span>
+            <input
+              className={styles.input}
+              type="time"
+              name="shift_start"
+              value={formState?.shift_start}
+              onChange={handleChange}
+            />
+            {error?.shift_start && (
+              <p className={styles.errorMessage}>{error.shift_start}</p>
+            )}
+          </label>
+
+          <label className={styles.field}>
+            <span className={styles.label}>Shift End</span>
+            <input
+              className={styles.input}
+              type="time"
+              name="shift_end"
+              value={formState?.shift_end}
+              onChange={handleChange}
+            />
+            {error?.shift_end && (
+              <p className={styles.errorMessage}>{error.shift_end}</p>
             )}
           </label>
 

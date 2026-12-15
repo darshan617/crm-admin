@@ -189,6 +189,12 @@ const Followup = () => {
     : DEFAULT_PER_PAGE;
 
   const search = router.isReady ? String(router.query.search || "") : "";
+  const dateFrom = router.isReady ? String(router.query.from || "") : "";
+  const dateTo = router.isReady ? String(router.query.to || "") : "";
+  const statusFilter = router.isReady ? String(router.query.status || "") : "";
+  const employeeFilter = router.isReady
+    ? String(router.query.assigned_to || router.query.employee_id || "")
+    : "";
 
   const [searchInput, setSearchInput] = useState("");
   const [querySearch, setQuerySearch] = useState("");
@@ -197,10 +203,6 @@ const Followup = () => {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [employeeFilter, setEmployeeFilter] = useState("");
   const { showToast } = useToast();
   const {
     data: assignOptionsResponse,
@@ -289,6 +291,10 @@ const Followup = () => {
         page,
         items_per_page: itemsPerPage,
         search: querySearch.trim(),
+        from: dateFrom,
+        to: dateTo,
+        status: statusFilter,
+        assigned_to: employeeFilter,
       },
       {
         skip: !router.isReady || !canSeeFollowUps,
@@ -344,7 +350,7 @@ const Followup = () => {
           const label = employee?.name || employee?.label || "";
           if (!label) return null;
 
-          const id = employee?.id ?? employee?.value;
+          const id = employee?.value ?? employee?.id;
           return {
             value:
               id === null || id === undefined || id === "" ? label : String(id),
@@ -442,10 +448,23 @@ const Followup = () => {
   };
 
   const resetFilters = () => {
-    setDateFrom("");
-    setDateTo("");
-    setStatusFilter("");
-    setEmployeeFilter("");
+    updateURL({
+      from: "",
+      to: "",
+      status: "",
+      assigned_to: "",
+      employee_id: "",
+      page_no: 1,
+      items_per_page: itemsPerPage,
+    });
+  };
+
+  const updateFilter = (key, value) => {
+    updateURL({
+      [key]: value,
+      page_no: 1,
+      items_per_page: itemsPerPage,
+    });
   };
 
   // Search
@@ -695,7 +714,9 @@ const Followup = () => {
                           type="date"
                           aria-label="Follow up from date"
                           value={dateFrom}
-                          onChange={(event) => setDateFrom(event.target.value)}
+                          onChange={(event) =>
+                            updateFilter("from", event.target.value)
+                          }
                           className={dateFrom ? "" : styles.dateEmpty}
                         />
                         {!dateFrom && (
@@ -710,7 +731,9 @@ const Followup = () => {
                           type="date"
                           aria-label="Follow up to date"
                           value={dateTo}
-                          onChange={(event) => setDateTo(event.target.value)}
+                          onChange={(event) =>
+                            updateFilter("to", event.target.value)
+                          }
                           className={dateTo ? "" : styles.dateEmpty}
                         />
                         {!dateTo && (
@@ -730,7 +753,7 @@ const Followup = () => {
                         aria-label="Status"
                         value={statusFilter}
                         onChange={(event) =>
-                          setStatusFilter(event.target.value)
+                          updateFilter("status", event.target.value)
                         }
                       >
                         <option value="">Select</option>
@@ -750,7 +773,7 @@ const Followup = () => {
                         aria-label="Employee"
                         value={employeeFilter}
                         onChange={(event) =>
-                          setEmployeeFilter(event.target.value)
+                          updateFilter("assigned_to", event.target.value)
                         }
                       >
                         <option value="">Select</option>

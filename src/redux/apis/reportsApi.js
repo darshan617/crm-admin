@@ -1,6 +1,7 @@
 import { apiSlice } from "../apiSlice";
 
 const reportsApi = apiSlice.injectEndpoints({
+  overrideExisting: true,
   endpoints: (builder) => ({
     reports: builder.query({
       query: (params) => ({

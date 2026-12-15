@@ -166,6 +166,8 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
       profileResponse?.data?.company_logo,
   );
   const [failedCompanyLogoSrc, setFailedCompanyLogoSrc] = useState("");
+  console.log(companyLogoSrc, failedCompanyLogoSrc);
+
   const displayCompanyLogoSrc =
     companyLogoSrc && companyLogoSrc !== failedCompanyLogoSrc
       ? companyLogoSrc
@@ -350,6 +352,7 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
       document.removeEventListener("keydown", handleEscape);
     };
   }, []);
+  console.log(displayCompanyLogoSrc);
 
   return (
     <>
