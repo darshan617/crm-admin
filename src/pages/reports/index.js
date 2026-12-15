@@ -33,11 +33,15 @@ const ReportsPage = () => {
             />
             <BusinessOverview data={report} />
             <EmployeePerformance employees={report?.employees} />
-            <ReportCategory categories={report?.categories} />
+            <ReportCategory
+              categories={report?.categories}
+              reports={report?.allReports}
+              isLoading={isLoading}
+            />
             <QuickInsights
-          insights={report?.insights}
-          forecast={report?.forecast}
-        />
+              insights={report?.insights}
+              forecast={report?.forecast}
+            />
           </>
         )}
       </div>

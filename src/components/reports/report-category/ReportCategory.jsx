@@ -6,6 +6,8 @@ import {
   FiBriefcase,
   FiFileText,
   FiActivity,
+  FiEye,
+  FiDownload,
 } from "react-icons/fi";
 import styles from "@/components/reports/report-category/ReportCategory.module.css";
 
@@ -26,13 +28,16 @@ const toLocalHref = (href) => {
   return slug ? `/reports/${slug}` : "/reports";
 };
 
-const ReportCategory = ({ categories = [] }) => {
+const ReportCategory = ({ categories = [], reports = [], isLoading = false }) => {
+  const categoryList = Array.isArray(categories) ? categories : [];
+  const reportList = Array.isArray(reports) ? reports : [];
+
   return (
     <>
       <h3 className={styles.rptSectionTitle}>Report Categories</h3>
 
       <div className={styles.rptCats}>
-        {categories.map(({ icon, title, desc, tone, href, links }) => {
+        {categoryList.map(({ icon, title, desc, tone, href, links }) => {
           const Icon = ICONS[icon] || FiFileText;
 
           return (
@@ -61,6 +66,83 @@ const ReportCategory = ({ categories = [] }) => {
           );
         })}
       </div>
+
+      <section className={styles.reportList} aria-labelledby="full-report-list">
+        <div className={styles.reportListCard}>
+          <h3 id="full-report-list">Full report list</h3>
+          <p>Open any report or download CSV instantly</p>
+
+          {isLoading ? (
+            <p className={styles.reportEmpty}>Loading reports...</p>
+          ) : reportList.length === 0 ? (
+            <p className={styles.reportEmpty}>No reports available.</p>
+          ) : (
+            <div className={styles.reportTableWrap}>
+              <table className={styles.reportTable}>
+                <thead>
+                  <tr>
+                    <th>Report</th>
+                    <th>Group</th>
+                    <th>Records</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reportList.map((report) => {
+                    const title = report.title || "Report";
+                    const key = report.key || "";
+
+                    return (
+                      <tr key={key || title}>
+                        <td>
+                          <div className={styles.reportName}>
+                            <strong>{title}</strong>
+                            {key ? <span>{key}</span> : null}
+                          </div>
+                        </td>
+                        <td>{report.group || "—"}</td>
+                        <td>{report.count ?? 0}</td>
+                        <td>
+                          <div className={styles.reportActions}>
+                            <Link
+                              href={toLocalHref(report.href || key)}
+                              className={styles.reportAction}
+                              aria-label={`View ${title}`}
+                            >
+                              <FiEye size={16} aria-hidden="true" />
+                            </Link>
+                            {report.export ? (
+                              <a
+                                href={report.export}
+                                className={styles.reportAction}
+                                aria-label={`Export ${title}`}
+                                download={key ? `${key}.csv` : undefined}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <FiDownload size={16} aria-hidden="true" />
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                className={styles.reportAction}
+                                aria-label={`Export ${title}`}
+                                disabled
+                              >
+                                <FiDownload size={16} aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
     </>
   );
 };

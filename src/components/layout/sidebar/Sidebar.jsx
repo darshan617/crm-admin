@@ -10,12 +10,21 @@ import { useMonthlyTargetQuery } from "@/redux/apis/crmDeals";
 import {
   useAttendanceStatusQuery,
   useAttendanceUpdateMutation,
+  useMyProfileQuery,
 } from "@/redux/apis/authApi";
 
 const Sidebar = ({ collapsed, onExpandSidebar }) => {
   const [manageOpen, setManageOpen] = useState(false);
   const { canView, loginAs, ready } = usePermissions();
   console.log(loginAs, "loginAs");
+  const { data: profileResponse } = useMyProfileQuery(undefined, {
+    skip: !ready,
+  });
+  const followUpsCount = Number(
+    profileResponse?.data?.followups_count ??
+      profileResponse?.data?.followups?.total ??
+      0,
+  );
 
   const [isCheckin, setIsCheckin] = useState(null);
   const [attendanceUpdate, { isLoading: isStatusUpdating }] =
@@ -94,7 +103,9 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
     .trim()
     .replace(/^[\s([{]+|[\s)\]}]+$/g, "");
   const titleLabel = target?.title || "Monthly Target";
-
+  const isRouteActive = (url) => {
+    return currentPath === url || currentPath.startsWith(`${url}/`);
+  };
   useEffect(() => {
     if (!data?.data?.can_check_in) {
       setIsCheckin(true);
@@ -216,7 +227,7 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
                       inert={!manageOpen}
                     >
                       {visibleChildren.map((child) => {
-                        const childActive = currentPath === child.url;
+                        const childActive = isRouteActive(child.url);
 
                         return (
                           <Link
@@ -238,7 +249,7 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
               if (!canView(item.moduleKey)) return null;
 
               const active =
-                currentPath === item.url ||
+                isRouteActive(item.url) ||
                 (item.key === "dashboard" && currentPath === "/");
 
               return (
@@ -255,13 +266,17 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
                   </span>
 
                   <span className={styles.navLabel}>{item.name}</span>
+                  {item.key === "follow-up" && followUpsCount > 0 && (
+                    <span className={styles.navCount} aria-hidden="true">
+                      {followUpsCount}
+                    </span>
+                  )}
                 </Link>
               );
             })}
           </React.Fragment>
         ))}
       </nav>
-
       <div className={styles.footer}>
         <Link
           className={styles.chat}

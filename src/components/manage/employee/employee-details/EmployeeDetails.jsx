@@ -452,14 +452,14 @@ const EmployeeDetails = ({ employeeId }) => {
                     ? "Deactivating..."
                     : "Activating..."
                   : isActive
-                    ? "Deactivate"
-                    : "Activate"}
+                    ? "Deactivate Account"
+                    : "Activate Account"}
               </button>
             )}
-            <Link href="/manage/employee" className={styles.listButton}>
+            {/* <Link href="/manage/employee" className={styles.listButton}>
               <FiArrowLeft size={15} />
               Back to List
-            </Link>
+            </Link> */}
           </div>
         </section>
 
@@ -493,8 +493,8 @@ const EmployeeDetails = ({ employeeId }) => {
           <div className={styles.confirmContent}>
             <h3>{isActive ? "Deactivate Employee" : "Activate Employee"}</h3>
             <p>
-              Are you sure you want to{" "}
-              {isActive ? "deactivate" : "activate"} this employee?
+              Are you sure you want to {isActive ? "deactivate" : "activate"}{" "}
+              this employee?
             </p>
           </div>
 
@@ -510,7 +510,9 @@ const EmployeeDetails = ({ employeeId }) => {
             <button
               type="button"
               className={
-                isActive ? styles.confirmDeactivateBtn : styles.confirmActivateBtn
+                isActive
+                  ? styles.confirmDeactivateBtn
+                  : styles.confirmActivateBtn
               }
               onClick={handleStatusChange}
               disabled={isUpdatingStatus}

@@ -4,7 +4,16 @@ const followUpApi = apiSlice.injectEndpoints({
   overrideExisting: true,
   endpoints: (builder) => ({
     getFollowUps: builder.query({
-      query: ({ filter = "today", page = 1, items_per_page, search } = {}) => {
+      query: ({
+        filter = "today",
+        page = 1,
+        items_per_page,
+        search,
+        from,
+        to,
+        status,
+        assigned_to,
+      } = {}) => {
         const params = {
           filter,
           page,
@@ -16,6 +25,10 @@ const followUpApi = apiSlice.injectEndpoints({
           params.per_page = items_per_page;
         }
         if (search) params.search = search;
+        if (from) params.from = from;
+        if (to) params.to = to;
+        if (status) params.status = status;
+        if (assigned_to) params.assigned_to = assigned_to;
 
         return {
           url: "/followups",
@@ -85,6 +98,21 @@ const followUpApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["followUp"],
     }),
+    getShareMeetingOptions: builder.query({
+      query: ({ leadId }) => ({
+        url: `/followups/${leadId}/share-meeting`,
+        method: "GET",
+      }),
+      providesTags: ["followUp"],
+    }),
+    shareMeeting: builder.mutation({
+      query: ({ leadId, body }) => ({
+        url: `/followups/${leadId}/share-meeting`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["followUp"],
+    }),
   }),
 });
 
@@ -97,4 +125,6 @@ export const {
   useDownloadFollowUpsMutation,
   useFollowUpDetailQuery,
   useAddFollowUpMutation,
+  useGetShareMeetingOptionsQuery,
+  useShareMeetingMutation,
 } = followUpApi;

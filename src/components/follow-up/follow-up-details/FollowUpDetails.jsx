@@ -12,10 +12,16 @@ import { useRouter } from "next/router";
 import {
   useAddFollowUpMutation,
   useFollowUpDetailQuery,
+  useGetShareMeetingOptionsQuery,
+  useShareMeetingMutation,
 } from "@/redux/apis/followUpApi";
 import { useToast } from "@/custom-hooks/toast/ToastProvider";
 import usePermissions from "@/custom-hooks/permissions/usePermissions";
 import { FiLink } from "react-icons/fi";
+import { IoCopyOutline } from "react-icons/io5";
+import CustomPopup from "@/common-components/custom-popup/CustomPopup";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const statuses = [
   "New",
@@ -71,6 +77,18 @@ const FollowUpDetails = () => {
 
   const followUpHistory = Array.isArray(detail?.history) ? detail.history : [];
   const { showToast } = useToast();
+  const {
+    data: shareOptionsResponse,
+    isFetching: isLoadingShareOptions,
+    isError: isShareOptionsError,
+    error: shareOptionsError,
+    refetch: refetchShareOptions,
+  } = useGetShareMeetingOptionsQuery(
+    { leadId: lead?.id },
+    { skip: !lead?.id || !canSeeFollowUps },
+  );
+  const [shareMeeting, { isLoading: isSharingMeeting }] =
+    useShareMeetingMutation();
 
   const [leadStatus, setLeadStatus] = useState("");
   const [assignedTo, setAssignedTo] = useState("");
@@ -78,6 +96,35 @@ const FollowUpDetails = () => {
   const [meetingLink, setMeetingLink] = useState("");
   const [followUpDate, setFollowUpDate] = useState("");
   const [followUpNote, setFollowUpNote] = useState("");
+  const [isSharePopupOpen, setIsSharePopupOpen] = useState(false);
+  const [shareRecipients, setShareRecipients] = useState([]);
+  const [recipientInput, setRecipientInput] = useState("");
+  const [shareMeetingLink, setShareMeetingLink] = useState("");
+
+  const shareOptions = shareOptionsResponse?.data || {};
+  const meetingHistoryItem = followUpHistory.find((item) => item?.meeting_link);
+  const displayedMeetingLink =
+    shareOptions.meeting_link || meetingHistoryItem?.meeting_link || "";
+  const primaryEmail = shareOptions.primary_email || lead.email || "";
+  const meetingSuggestions = (
+    Array.isArray(shareOptions.suggestions) ? shareOptions.suggestions : []
+  )
+    .filter((suggestion) => {
+      const search = recipientInput.trim().toLowerCase();
+      const email = String(suggestion?.email || "").toLowerCase();
+      const name = String(suggestion?.name || "").toLowerCase();
+      const excludedEmails = [primaryEmail, ...shareRecipients].map((item) =>
+        String(item).toLowerCase(),
+      );
+
+      return (
+        search &&
+        email &&
+        !excludedEmails.includes(email) &&
+        (email.includes(search) || name.includes(search))
+      );
+    })
+    .slice(0, 5);
 
   useEffect(() => {
     if (data?.data?.lead) {
@@ -88,6 +135,101 @@ const FollowUpDetails = () => {
 
   const [addFollowup, { isLoading: isAddingFollowup }] =
     useAddFollowUpMutation();
+
+  const openSharePopup = () => {
+    setShareRecipients([]);
+    setRecipientInput("");
+    setShareMeetingLink(displayedMeetingLink);
+    setIsSharePopupOpen(true);
+  };
+
+  const addShareRecipient = (value) => {
+    const email = String(value || "").trim();
+
+    if (!EMAIL_RE.test(email)) {
+      showToast("Please enter a valid email address.", "error");
+      return false;
+    }
+
+    const existing = [primaryEmail, ...shareRecipients].map((item) =>
+      String(item).toLowerCase(),
+    );
+
+    if (!existing.includes(email.toLowerCase())) {
+      setShareRecipients((current) => [...current, email]);
+    }
+    setRecipientInput("");
+    return true;
+  };
+
+  const handleRecipientKeyDown = (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    addShareRecipient(meetingSuggestions[0]?.email || recipientInput);
+  };
+
+  const handleCopyMeetingLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareMeetingLink);
+      showToast("Meeting link copied.", "success");
+    } catch {
+      showToast("Unable to copy the meeting link.", "error");
+    }
+  };
+
+  const handleShareMeeting = async () => {
+    let recipients = shareRecipients;
+    if (recipientInput.trim()) {
+      if (!EMAIL_RE.test(recipientInput.trim())) {
+        showToast("Please enter a valid email address.", "error");
+        return;
+      }
+      recipients = [...recipients, recipientInput.trim()];
+    }
+
+    recipients = [
+      ...new Map(
+        recipients.map((email) => [email.toLowerCase(), email]),
+      ).values(),
+    ].filter((email) => email.toLowerCase() !== primaryEmail.toLowerCase());
+
+    if (!shareMeetingLink.trim()) {
+      showToast("A meeting link is required.", "error");
+      return;
+    }
+
+    try {
+      const response = await shareMeeting({
+        leadId: lead.id,
+        body: {
+          emails: recipients,
+          meeting_link: shareMeetingLink.trim(),
+        },
+      }).unwrap();
+
+      if (response?.success === false || response?.status === false) {
+        showToast(
+          response?.message || "Unable to share the meeting link.",
+          "error",
+        );
+        return;
+      }
+
+      showToast(
+        response?.message || "Meeting link shared successfully.",
+        "success",
+      );
+      setIsSharePopupOpen(false);
+      setRecipientInput("");
+      await refetchShareOptions();
+      await refetch();
+    } catch (shareError) {
+      showToast(
+        shareError?.data?.message || "Unable to share the meeting link.",
+        "error",
+      );
+    }
+  };
 
   const handleAddFollowup = async (e) => {
     e.preventDefault();
@@ -231,6 +373,61 @@ const FollowUpDetails = () => {
                 Assigned: <strong>{lead.assigned_to || "-"}</strong>
               </p>
             </div>
+
+            {displayedMeetingLink && (
+              <div className={styles.meetingCard}>
+                <div className={styles.meetingCardContent}>
+                  <div className={styles.meetingHeading}>
+                    <span>MEETING LINK</span>
+                    <span
+                      className={
+                        shareOptions.meeting_shared
+                          ? styles.meetingShared
+                          : styles.meetingNotShared
+                      }
+                    >
+                      {shareOptions.meeting_shared
+                        ? "Shared"
+                        : isLoadingShareOptions
+                          ? "Checking"
+                          : "Not shared"}
+                    </span>
+                  </div>
+                  <Link
+                    className={styles.meetingUrl}
+                    href={displayedMeetingLink || "#"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {displayedMeetingLink}
+                  </Link>
+                  {shareOptions.meeting_shared && (
+                    <p className={styles.meetingSharedDetails}>
+                      {shareOptions.meeting_shared_at
+                        ? `Shared on ${shareOptions.meeting_shared_at}`
+                        : "Meeting link shared"}
+                      {Array.isArray(shareOptions.meeting_shared_emails) &&
+                        ` · ${shareOptions.meeting_shared_emails.length} recipient${shareOptions.meeting_shared_emails.length === 1 ? "" : "s"}`}
+                    </p>
+                  )}
+                </div>
+                {Array.isArray(shareOptions.meeting_shared_emails) &&
+                  shareOptions.meeting_shared_emails.length > 0 && (
+                    <div className={styles.meetingRecipients}>
+                      {shareOptions.meeting_shared_emails.map((email) => (
+                        <span key={email}>{email}</span>
+                      ))}
+                    </div>
+                  )}
+                <button
+                  type="button"
+                  className={styles.shareAgainButton}
+                  onClick={openSharePopup}
+                >
+                  {shareOptions.meeting_shared ? "Share again" : "Share"}
+                </button>
+              </div>
+            )}
 
             <div className={styles.cardHeader} style={{ marginTop: 18 }}>
               <h3>Follow-Up History ({followUpHistory.length})</h3>
@@ -452,6 +649,140 @@ const FollowUpDetails = () => {
           </section>
         )}
       </div>
+
+      <CustomPopup
+        isOpen={isSharePopupOpen}
+        onClose={() => setIsSharePopupOpen(false)}
+        maxWidth="700px"
+        className={styles.sharePopup}
+      >
+        <div className={styles.sharePopupContent}>
+          <h2>Share Meeting Link</h2>
+          <label className={styles.shareLinkLabel} htmlFor="share-meeting-link">
+            Meeting link
+          </label>
+          <div className={styles.shareLinkRow}>
+            <input
+              id="share-meeting-link"
+              type="url"
+              value={shareMeetingLink}
+              onChange={(event) => setShareMeetingLink(event.target.value)}
+            />
+            <button
+              type="button"
+              className={styles.copyLinkButton}
+              onClick={handleCopyMeetingLink}
+              disabled={!shareMeetingLink}
+            >
+              <IoCopyOutline />
+              Copy link
+            </button>
+          </div>
+
+          <div className={styles.shareToRow}>
+            <span className={styles.shareToLabel}>To</span>
+            <div className={styles.shareRecipientsField}>
+              <div className={styles.shareRecipientChips}>
+                {primaryEmail && (
+                  <span
+                    className={`${styles.shareRecipientChip} ${styles.shareRecipientLocked}`}
+                    title="Lead email is always included"
+                  >
+                    <span className={styles.recipientAvatar}>
+                      {primaryEmail.charAt(0).toUpperCase()}
+                    </span>
+                    {primaryEmail}
+                  </span>
+                )}
+                {shareRecipients.map((email) => (
+                  <span className={styles.shareRecipientChip} key={email}>
+                    <span className={styles.recipientAvatar}>
+                      {email.charAt(0).toUpperCase()}
+                    </span>
+                    {email}
+                    <button
+                      type="button"
+                      aria-label={`Remove ${email}`}
+                      onClick={() =>
+                        setShareRecipients((current) =>
+                          current.filter((item) => item !== email),
+                        )
+                      }
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+                <input
+                  type="text"
+                  value={recipientInput}
+                  placeholder="Add email address"
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(event) => setRecipientInput(event.target.value)}
+                  onKeyDown={handleRecipientKeyDown}
+                  aria-label="Add recipient email"
+                />
+              </div>
+              {meetingSuggestions.length > 0 && (
+                <div className={styles.meetingSuggestions}>
+                  {meetingSuggestions.map((suggestion) => (
+                    <button
+                      type="button"
+                      key={suggestion.email}
+                      onClick={() => addShareRecipient(suggestion.email)}
+                    >
+                      <span className={styles.suggestionAvatar}>
+                        {String(suggestion.name || suggestion.email)
+                          .charAt(0)
+                          .toUpperCase()}
+                      </span>
+                      <span className={styles.suggestionDetails}>
+                        <strong>{suggestion.name || suggestion.email}</strong>
+                        <small>
+                          {[suggestion.meta, suggestion.email]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {isLoadingShareOptions && (
+                <small className={styles.suggestionsLoading}>
+                  Loading recipient suggestions…
+                </small>
+              )}
+              {isShareOptionsError && (
+                <small className={styles.suggestionsLoading} role="alert">
+                  {shareOptionsError?.data?.message ||
+                    "Recipient suggestions could not be loaded."}
+                </small>
+              )}
+            </div>
+          </div>
+
+          <div className={styles.sharePopupFooter}>
+            <button
+              type="button"
+              className={styles.cancelShareButton}
+              onClick={() => setIsSharePopupOpen(false)}
+              disabled={isSharingMeeting}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={styles.confirmShareButton}
+              onClick={handleShareMeeting}
+              disabled={isSharingMeeting || !shareMeetingLink.trim()}
+            >
+              {isSharingMeeting ? "Sharing..." : "Share meeting"}
+            </button>
+          </div>
+        </div>
+      </CustomPopup>
     </main>
   );
 };

@@ -299,8 +299,9 @@ export default function EmployeeTable({ from = "", to = "", onSummary }) {
   }, [from, to, isReady]);
 
   useEffect(() => {
-    if (data?.data?.summary && onSummary) {
-      onSummary(data.data.summary);
+    const employeeSummary = data?.data?.cards ?? data?.data?.summary;
+    if (employeeSummary && onSummary) {
+      onSummary(employeeSummary);
     }
   }, [data, onSummary]);
 
