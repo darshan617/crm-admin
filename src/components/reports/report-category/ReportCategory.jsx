@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import {
   FiTrendingUp,
@@ -10,8 +10,6 @@ import {
   FiDownload,
 } from "react-icons/fi";
 import styles from "@/components/reports/report-category/ReportCategory.module.css";
-import { useExportReportMutation } from "@/redux/apis/reportsApi";
-import { useToast } from "@/custom-hooks/toast/ToastProvider";
 
 const ICONS = {
   "trending-up": FiTrendingUp,
@@ -33,45 +31,6 @@ const toLocalHref = (href) => {
 const ReportCategory = ({ categories = [], reports = [], isLoading = false }) => {
   const categoryList = Array.isArray(categories) ? categories : [];
   const reportList = Array.isArray(reports) ? reports : [];
-  const { showToast } = useToast();
-  const [exportReport] = useExportReportMutation();
-  const [downloadingKey, setDownloadingKey] = useState("");
-
-  const handleExport = async (report) => {
-    const exportUrl = report.export;
-    const key = report.key || report.title || "report";
-    if (!exportUrl || downloadingKey) return;
-
-    setDownloadingKey(key);
-
-    try {
-      const response = await exportReport({
-        url: exportUrl,
-        filename: `${key}.csv`,
-      }).unwrap();
-
-      if (response?.success === false || !(response?.blob instanceof Blob)) {
-        showToast(response?.message || "Unable to export report.", "error");
-        return;
-      }
-
-      const url = URL.createObjectURL(response.blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = response.filename || `${key}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-    } catch (error) {
-      showToast(
-        error?.data?.message || error?.message || "Unable to export report.",
-        "error",
-      );
-    } finally {
-      setDownloadingKey("");
-    }
-  };
 
   return (
     <>
@@ -152,15 +111,27 @@ const ReportCategory = ({ categories = [], reports = [], isLoading = false }) =>
                             >
                               <FiEye size={16} aria-hidden="true" />
                             </Link>
-                            <button
-                              type="button"
-                              className={styles.reportAction}
-                              aria-label={`Export ${title}`}
-                              disabled={!report.export || downloadingKey === (key || title)}
-                              onClick={() => handleExport(report)}
-                            >
-                              <FiDownload size={16} aria-hidden="true" />
-                            </button>
+                            {report.export ? (
+                              <a
+                                href={report.export}
+                                className={styles.reportAction}
+                                aria-label={`Export ${title}`}
+                                download={key ? `${key}.csv` : undefined}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <FiDownload size={16} aria-hidden="true" />
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                className={styles.reportAction}
+                                aria-label={`Export ${title}`}
+                                disabled
+                              >
+                                <FiDownload size={16} aria-hidden="true" />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
