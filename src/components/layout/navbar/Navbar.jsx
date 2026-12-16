@@ -5,14 +5,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import {
-  FiBell,
-  FiSearch,
-  FiChevronDown,
-  FiX,
-  FiUser,
-  FiTrash2,
-} from "react-icons/fi";
+import { FiSearch, FiChevronDown, FiUser } from "react-icons/fi";
 import styles from "./Navbar.module.css";
 import {
   TbLayoutSidebarLeftExpand,
@@ -25,13 +18,9 @@ import { useToast } from "@/custom-hooks/toast/ToastProvider";
 import { useRouter } from "next/router";
 import Image from "next/image";
 import { useMyProfileQuery, useLogoutMutation } from "@/redux/apis/authApi";
-import {
-  useNotificationQuery,
-  useNotificationReadMutation,
-  useNotificationDeleteMutation,
-} from "@/redux/apis/notificationApi";
 import { useGlobalSearchQuery } from "@/redux/apis/globalSearchApi";
 import Link from "next/link";
+import NotificationSidebar from "./NotificationSidebar";
 
 const subscribeToUserCookie = (onStoreChange) => {
   window.addEventListener("crm-user-updated", onStoreChange);
@@ -62,39 +51,16 @@ const resolveAvatarUrl = (avatar) => {
   return `${base}/${avatar.replace(/^\/+/, "")}`;
 };
 
-// The backend's expected body key is unknown, so the id is sent under every
-// common name. Once the Network tab shows which key the server reads, keep
-// only that one and delete the others.
-const buildBody = (list) => ({
-  ids: list,
-  notification_ids: list,
-  id: list[0],
-  notification_id: list[0],
-});
-
-// Reads the first non-empty value among possible field names
-const pick = (item, keys) => {
-  for (const key of keys) {
-    if (item?.[key]) return item[key];
-  }
-  return null;
-};
-
 const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
   const { showToast } = useToast();
   const router = useRouter();
   const [profileOpen, setProfileOpen] = useState(false);
-  const [notificationOpen, setNotificationOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileSearchExpanded, setMobileSearchExpanded] = useState(false);
   const searchRef = useRef(null);
   const searchInputRef = useRef(null);
-  // ids marked read in this session (instant UI feedback)
-  const [readIds, setReadIds] = useState([]);
-  // ids deleted with the bin icon in this session (instant UI feedback)
-  const [dismissedIds, setDismissedIds] = useState([]);
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
 
   const userCookie = useSyncExternalStore(
@@ -103,9 +69,6 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
     getServerUserCookieSnapshot,
   );
 
-  const { data: notificationResponse } = useNotificationQuery(undefined, {
-    skip: !userCookie,
-  });
   const {
     currentData: searchResponse,
     isFetching: isSearchFetching,
@@ -116,38 +79,6 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
       skip: !userCookie || debouncedSearchTerm.length < 2,
     },
   );
-  const [notificationReadMutation] = useNotificationReadMutation();
-  const [notificationDeleteMutation] = useNotificationDeleteMutation();
-
-  const notificationData = notificationResponse?.data || {};
-
-  const notifications = useMemo(() => {
-    const items = Array.isArray(notificationData.items)
-      ? notificationData.items
-      : [];
-
-    return items
-      .filter(
-        (item) =>
-          !dismissedIds.includes(item.id) &&
-          !pick(item, ["is_dismissed", "dismissed", "dismissed_at"]),
-      )
-      .map((item) => ({
-        id: item.id,
-        title: item.title || "-",
-        label: item.label || "",
-        status: item.lead_status || "",
-        meta: item.meta || item.follow_up_label || "",
-        bucket: item.bucket,
-        isOverdue: Boolean(item.is_overdue),
-        unread:
-          !pick(item, ["is_read", "read", "read_at"]) &&
-          !readIds.includes(item.id),
-      }));
-  }, [notificationData.items, readIds, dismissedIds]);
-
-  const unreadCount = notifications?.filter((n) => n.unread).length;
-
   const userData = useMemo(() => {
     if (!userCookie) return {};
 
@@ -220,70 +151,6 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
     searchInputRef.current?.focus();
   };
 
-  const handleNotificationRead = async (ids) => {
-    const list = Array.isArray(ids) ? ids : [ids];
-    const body = {
-      id: ids,
-    };
-
-    setReadIds((prev) => [...new Set([...prev, ...list])]);
-
-    try {
-      const res = await notificationReadMutation(body).unwrap();
-      if (res?.message) showToast(res.message, "success");
-      if (!res?.success || !res?.data?.dismissed) {
-        setReadIds((prev) => prev.filter((id) => !list.includes(id)));
-      }
-    } catch (error) {
-      setReadIds((prev) => prev.filter((id) => !list.includes(id)));
-      const msg = error?.data?.message;
-      if (msg) showToast(msg, "error");
-    }
-  };
-
-  const handleNotificationDelete = async (id) => {
-    const body = buildBody([id]);
-
-    setDismissedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-
-    try {
-      const res = await notificationDeleteMutation(body).unwrap();
-      console.log(res);
-
-      if (!res?.success || !res?.data?.deleted) {
-        setDismissedIds((prev) => prev.filter((x) => x !== id));
-        if (res?.message) showToast(res.message, "success");
-        return;
-      }
-
-      if (res?.message) showToast(res.message, "success");
-    } catch (error) {
-      setDismissedIds((prev) => prev.filter((x) => x !== id));
-      const msg = error?.data?.message;
-      if (msg) showToast(msg, "error");
-    }
-  };
-
-  // Open a notification: mark it read, close the panel, go to follow-up details
-  const handleNotificationClick = (id) => {
-    handleNotificationRead(id); // fire and forget, don't block navigation
-    setNotificationOpen(false);
-    router.push(`/follow-up/follow-up-details?id=${encodeURIComponent(id)}`);
-  };
-
-  // Footer links: open the follow-up list with the matching filter
-  const goToFollowUps = (filter) => {
-    setNotificationOpen(false);
-    router.push({
-      pathname: "/follow-up",
-      query: {
-        filter,
-        page_no: 1,
-        items_per_page: 10,
-      },
-    });
-  };
-
   const handleLogout = async () => {
     if (isLoggingOut) return;
 
@@ -332,7 +199,6 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
     const handleEscape = (e) => {
       if (e.key === "Escape") {
         setProfileOpen(false);
-        setNotificationOpen(false);
         setSearchOpen(false);
         setMobileSearchExpanded(false);
       }
@@ -466,18 +332,7 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
         </div>
 
         <div className={styles.account}>
-          <button
-            className={styles.notification}
-            type="button"
-            aria-label="Notifications"
-            title="Notifications"
-            onClick={() => setNotificationOpen(true)}
-          >
-            <FiBell />
-            {unreadCount > 0 && (
-              <span className={styles.notificationDot}>{unreadCount}</span>
-            )}
-          </button>
+          <NotificationSidebar userCookie={userCookie} />
 
           <div className={styles.profileWrapper} ref={profileRef}>
             <button
@@ -574,87 +429,6 @@ const Navbar = ({ sidebarCollapsed, onToggleSidebar }) => {
           </div>
         </div>
       </header>
-
-      {/* Notification sidebar */}
-      <div
-        className={`${styles.notifOverlay} ${
-          notificationOpen ? styles.notifOpen : ""
-        }`}
-        onClick={() => setNotificationOpen(false)}
-      />
-
-      <aside
-        className={`${styles.notifSidebar} ${
-          notificationOpen ? styles.notifOpen : ""
-        }`}
-        aria-hidden={!notificationOpen}
-      >
-        <div className={styles.notifHeader}>
-          <div>
-            <h3>Notifications</h3>
-            <p>{unreadCount} new notifications</p>
-          </div>
-
-          <button
-            type="button"
-            className={styles.notifClose}
-            aria-label="Close notifications"
-            onClick={() => setNotificationOpen(false)}
-          >
-            <FiX size={22} />
-          </button>
-        </div>
-
-        <div className={styles.notifBody}>
-          {notifications?.length === 0 ? (
-            <p className={styles.notifEmpty}>No notifications</p>
-          ) : (
-            notifications?.map((item) => (
-              <div className={styles.sideNotificationItem} key={item.id}>
-                <button
-                  type="button"
-                  className={`${styles.sideNotification} ${
-                    item.unread ? styles.unread : ""
-                  }`}
-                  onClick={() => handleNotificationClick(item.id)}
-                >
-                  <div className={styles.sideNotificationTop}>
-                    <h4>{item.title}</h4>
-                    {item.unread && <span className={styles.sideDot} />}
-                  </div>
-                  <p>
-                    {item.label}
-                    {item.status ? ` · ${item.status}` : ""}
-                  </p>
-                  <small>{item.meta}</small>
-                </button>
-
-                <button
-                  type="button"
-                  className={styles.notifDelete}
-                  aria-label="Delete notification"
-                  title="Delete"
-                  onClick={() => handleNotificationDelete(item.id)}
-                >
-                  <FiTrash2 />
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-
-        <div className={styles.notifFooter}>
-          <button type="button" onClick={() => goToFollowUps("today")}>
-            Today
-          </button>
-          <button type="button" onClick={() => goToFollowUps("overdue")}>
-            Overdue
-          </button>
-          <button type="button" onClick={() => goToFollowUps("all")}>
-            View all
-          </button>
-        </div>
-      </aside>
     </>
   );
 };
