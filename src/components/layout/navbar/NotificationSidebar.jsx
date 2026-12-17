@@ -123,31 +123,37 @@ const extractMeta = (item) => {
 };
 
 const resolveNotificationPath = (item) => {
-  if (item.link) {
-    try {
-      const url = new URL(item.link, window.location.origin);
-      let path = url.pathname || "";
-      path = path.replace(/^\/crm(?=\/)/, "");
+  // if (item.link) {
+  //   try {
+  //     const url = new URL(item.link, window.location.origin);
+  //     let path = url.pathname || "";
+  //     path = path.replace(/^\/crm(?=\/)/, "");
 
-      const leadMatch = path.match(/\/leads\/(\d+)/i);
-      if (leadMatch) return `/leads/leads-details/${leadMatch[1]}`;
+  //     const leadMatch = path.match(/\/leads\/(\d+)/i);
+  //     if (leadMatch) return `/leads/leads-details/${leadMatch[1]}`;
 
-      const quoteMatch = path.match(/\/quotations\/(\d+)/i);
-      if (quoteMatch) return `/quotations/quotation-detail/${quoteMatch[1]}`;
+  //     const quoteMatch = path.match(/\/quotations\/(\d+)/i);
+  //     if (quoteMatch) return `/quotations/quotation-detail/${quoteMatch[1]}`;
 
-      if (path.startsWith("/")) return path;
-    } catch {
-      if (String(item.link).startsWith("/")) return item.link;
-    }
+  //     if (path.startsWith("/")) return path;
+  //   } catch {
+  //     if (String(item.link).startsWith("/")) return item.link;
+  //   }
+  // }
+
+  if (item.module_key === "crm_deals" && item.ref_id) {
+    return `/crm-deals/${item.ref_id}`;
   }
-
-  if (item.ref_type === "lead" && item.ref_id) {
+  if (item.module_key === "leads" && item.ref_id) {
     return `/leads/leads-details/${item.ref_id}`;
   }
-  if (item.ref_type === "quotation" && item.ref_id) {
+  if (item.module_key === "quotation" && item.ref_id) {
     return `/quotations/quotation-detail/${item.ref_id}`;
   }
-  if (item.module_key === "discount_approval") {
+  if (
+    item.module_key === "discount_approval" ||
+    item?.module_key === "discount_status"
+  ) {
     return "/discount-approval";
   }
   return null;
@@ -176,7 +182,8 @@ const NotificationSidebar = ({ userCookie }) => {
 
     return items
       .filter(
-        (item) => !pickTruthy(item, ["is_dismissed", "dismissed", "dismissed_at"]),
+        (item) =>
+          !pickTruthy(item, ["is_dismissed", "dismissed", "dismissed_at"]),
       )
       .map((item) => {
         const typeKey = item.type || item.module_key || "default";
@@ -227,6 +234,18 @@ const NotificationSidebar = ({ userCookie }) => {
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   }, []);
+
+  useEffect(() => {
+    if (notificationOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [notificationOpen]);
 
   const handleNotificationRead = async (ids) => {
     const list = Array.isArray(ids) ? ids : [ids];
@@ -355,13 +374,18 @@ const NotificationSidebar = ({ userCookie }) => {
                             </time>
                           )}
                           {item.unread && (
-                            <span className={styles.sideDot} aria-label="Unread" />
+                            <span
+                              className={styles.sideDot}
+                              aria-label="Unread"
+                            />
                           )}
                         </div>
                       </div>
 
                       {item.message && (
-                        <p className={styles.notifCardMessage}>{item.message}</p>
+                        <p className={styles.notifCardMessage}>
+                          {item.message}
+                        </p>
                       )}
 
                       {item.meta && (
