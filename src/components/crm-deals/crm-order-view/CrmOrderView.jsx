@@ -170,7 +170,7 @@ const CrmOrderView = () => {
       formData.get("payment_status") || "",
     ).toLowerCase();
 
-    if (!["pending", "paid"].includes(nextStatus)) {
+    if (!["pending", "paid", "refunded"].includes(nextStatus)) {
       showToast("Please select a valid payment status.", "error");
       return;
     }
@@ -383,6 +383,7 @@ const CrmOrderView = () => {
               >
                 <option value="pending">Pending</option>
                 <option value="paid">Paid</option>
+                <option value="refunded">Refunded</option>
               </select>
 
               <button
