@@ -473,12 +473,12 @@ width: 87%;
   position: fixed;
   top: 0;
   right: 0;
-  width: 380px;
+  width: 420px;
   max-width: 100%;
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: #f4f6f9;
   box-shadow: -8px 0 24px rgba(16, 24, 40, 0.12);
   transform: translateX(100%);
   transition: transform 0.3s ease;
@@ -498,21 +498,41 @@ width: 87%;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 18px 20px;
-  border-bottom: 1px solid #e7edf5;
+  gap: 12px;
+  padding: 20px 20px 12px;
+  background: #f4f6f9;
+}
+
+.notifHeaderMain {
+  min-width: 0;
+}
+
+.notifTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .notifHeader h3 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: #243044;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1f2937;
 }
 
-.notifHeader p {
-  margin: 2px 0 0;
-  font-size: 13px;
-  color: #8b97a8;
+.notifBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ec4899;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .notifClose {
@@ -529,56 +549,149 @@ width: 87%;
 }
 
 .notifClose:hover {
-  background: #f5f7fb;
+  background: #e8edf3;
+}
+
+.notifTabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 16px 0;
+  border-bottom: 1px solid #e4e8ef;
+  background: #f4f6f9;
+}
+
+.notifTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #667085;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.notifTabActive {
+  color: #0759ad;
+  border-bottom-color: #0759ad;
+  font-weight: 600;
+}
+
+.notifTabCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #0759ad;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .notifBody {
   flex: 1;
   overflow-y: auto;
-}
-
-.sideNotification {
-  display: block;
-  width: 100%;
-  padding: 14px 20px;
-  border: 0;
-  border-bottom: 1px solid #eef2f6;
-  background: #fff;
-  text-align: left;
-  cursor: pointer;
-}
-
-.sideNotification:hover {
-  background: #f9fafc;
-}
-
-.sideNotification.unread {
-  background: #f3f7ff;
-}
-
-.sideNotificationTop {
+  padding: 14px 16px 24px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.sideNotification h4 {
+.notifCard {
+  padding: 14px;
+  border: 1px solid #e7edf5;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.notifCardUnread {
+  border-color: #d7e6f8;
+}
+
+.notifCardTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.notifIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+
+.notifIcon_amber {
+  background: #fff4e5;
+  color: #d97706;
+}
+
+.notifIcon_blue {
+  background: #e8f1fc;
+  color: #0759ad;
+}
+
+.notifIcon_violet {
+  background: #f1e8ff;
+  color: #7c3aed;
+}
+
+.notifIcon_sky {
+  background: #e6f6ff;
+  color: #0284c7;
+}
+
+.notifIcon_rose {
+  background: #ffe8ee;
+  color: #e11d48;
+}
+
+.notifIcon_green {
+  background: #e8f8ef;
+  color: #059669;
+}
+
+.notifCardContent {
+  min-width: 0;
+  flex: 1;
+}
+
+.notifCardHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.notifCardHeading h4 {
   margin: 0;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   color: #1f2937;
+  line-height: 1.35;
 }
 
-.sideNotification p {
-  margin: 4px 0;
-  font-size: 13px;
-  color: #667085;
+.notifCardMetaRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
-.sideNotification small {
+.notifCardMetaRight time {
   font-size: 12px;
   color: #98a2b3;
+  white-space: nowrap;
 }
 
 .sideDot {
@@ -589,67 +702,95 @@ width: 87%;
   background: #2563eb;
 }
 
-.notifFooter {
+.notifCardMessage {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #667085;
+}
+
+.notifRefBar {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #eef4fb;
+  color: #4b5b70;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.notifCardActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 20px;
-  border-top: 1px solid #e7edf5;
+  gap: 10px;
+  margin-top: 12px;
 }
 
-.notifFooter a {
-  font-size: 13px;
-  font-weight: 600;
-  color: #2563eb;
-  text-decoration: none;
-}
-
-.markRead {
-  padding: 8px 14px;
-  border: 1px solid #d7dee8;
-  border-radius: 999px;
-  background: #fff;
-  color: #243044;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.markRead:hover {
-  background: #f5f7fb;
-}
-
-.sideNotificationItem {
-  position: relative;
-}
-
-.notifDelete {
-  position: absolute;
-  right: 14px;
-  bottom: 10px;
+.notifCta {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
+  gap: 2px;
+  padding: 0;
   border: 0;
-  border-radius: 6px;
   background: transparent;
-  color: #98a2b3;
-  font-size: 16px;
+  color: #0759ad;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
-.notifDelete:hover {
-  background: #fff1f4;
-  color: #d83254;
+.notifCta:hover {
+  color: #054785;
+}
+
+.notifDecisionBtns {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notifApprove,
+.notifReject {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notifApprove {
+  border: 0;
+  background: #0759ad;
+  color: #fff;
+}
+
+.notifApprove:hover {
+  background: #054785;
+}
+
+.notifReject {
+  border: 1px solid #d0d7e2;
+  background: #fff;
+  color: #344054;
+}
+
+.notifReject:hover {
+  background: #f5f7fb;
 }
 
 .notifEmpty {
   text-align: center;
-  margin: 20px 0;
+  margin: 28px 0;
+  color: #98a2b3;
+  font-size: 14px;
 }
 
 @media (max-width: 1280px) {

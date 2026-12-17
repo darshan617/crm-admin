@@ -18,6 +18,7 @@ const FILTER_DEFAULTS = {
   deal_type: "",
   assigned_to: "",
   po_status: "",
+  payment_status: "",
   date_type: "",
   from: "",
   to: "",
@@ -35,6 +36,7 @@ const FALLBACK_OPTIONS = {
     { value: "desc", label: "Descending" },
     { value: "asc", label: "Ascending" },
   ],
+  payment_status: [{ value: "pending", label: "Pending" }],
 };
 
 const toOptions = (list) => {
@@ -84,12 +86,14 @@ const personOptions = (list) =>
     }),
   );
 
-const optionList = (meta, keys, fallback, extra = []) => {
+const optionList = (meta, keys, fallback = [], extra = []) => {
   const fromMeta = toOptions(firstList(meta, keys));
   if (fromMeta.length) return fromMeta;
 
-  const merged = toOptions([...fallback, ...extra]);
-  return merged.length ? merged : fallback;
+  const safeFallback = Array.isArray(fallback) ? fallback : [];
+  const safeExtra = Array.isArray(extra) ? extra : [];
+  const merged = toOptions([...safeFallback, ...safeExtra]);
+  return merged.length ? merged : safeFallback;
 };
 
 function FilterSelect({ label, value, options, onChange }) {
@@ -283,6 +287,12 @@ export default function CrmDeals() {
     ["sort_dirs", "sort_directions"],
     FALLBACK_OPTIONS.sort_dir,
   );
+  const paymentStatusOptions = optionList(
+    filtersMeta,
+    ["payment_statuses", "payment_status"],
+    FALLBACK_OPTIONS.payment_status,
+    deals.map((deal) => deal?.payment_status).filter(Boolean),
+  );
   const hasActiveFilters = Object.entries(filters).some(([key, value]) => {
     if (!value) return false;
     if (key === "sort") return value !== FILTER_DEFAULTS.sort;
@@ -468,6 +478,12 @@ export default function CrmDeals() {
                 onChange={(value) => updateFilter("po_status", value)}
               />
               <FilterSelect
+                label="Payment Status"
+                value={filters.payment_status}
+                options={paymentStatusOptions}
+                onChange={(value) => updateFilter("payment_status", value)}
+              />
+              <FilterSelect
                 label="Sort"
                 value={filters.sort}
                 options={sortOptions}
@@ -502,13 +518,14 @@ export default function CrmDeals() {
             )}
           </div>
 
-          <table className="crm-quo-table">
+          <table className={`crm-quo-table ${styles.dealsTable}`}>
             <thead>
               <tr className="table-head">
                 <td className="order-id">Id</td>
                 <td className="order-id">Contact Information</td>
                 <td className="order-id">Plan</td>
                 <td className="status-col text-center">Status</td>
+                <td className="status-col text-center">Payment Status</td>
                 <td className="status-col">Assigned To</td>
               </tr>
             </thead>
@@ -516,15 +533,15 @@ export default function CrmDeals() {
             <tbody className="table-body">
               {isLoading ? (
                 <tr>
-                  <td colSpan={5}>Loading...</td>
+                  <td colSpan={6}>Loading...</td>
                 </tr>
               ) : isError ? (
                 <tr>
-                  <td colSpan={5}>Failed to load deals.</td>
+                  <td colSpan={6}>Failed to load deals.</td>
                 </tr>
               ) : deals.length === 0 ? (
                 <tr>
-                  <td colSpan={5}>No deals found.</td>
+                  <td colSpan={6}>No deals found.</td>
                 </tr>
               ) : (
                 deals.map((deal) => (
@@ -583,6 +600,24 @@ export default function CrmDeals() {
                       </span>{" "}
                       <span className="badge grayBadge">
                         {deal?.crm_order_no}
+                      </span>
+                    </td>
+
+                    <td
+                      className="status-col text-center"
+                      data-label="Payment Status"
+                    >
+                      <span
+                        className={`badge ${
+                          String(deal?.payment_status || "").toLowerCase() ===
+                          "paid"
+                            ? "approved"
+                            : "pending"
+                        }`}
+                      >
+                        {deal?.payment_status_label ||
+                          deal?.payment_status ||
+                          "-"}
                       </span>
                     </td>
 

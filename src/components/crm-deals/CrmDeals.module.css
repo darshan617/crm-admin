@@ -1,3 +1,40 @@
+.dealsTable :global(thead),
+.dealsTable :global(tbody) {
+  min-width: 1220px;
+}
+
+.dealsTable :global(.table-head),
+.dealsTable :global(.crm-quo-row) {
+  min-width: 1220px;
+  grid-template-columns:
+    minmax(120px, 0.8fr) minmax(190px, 1.2fr) minmax(220px, 1.5fr)
+    minmax(90px, 0.55fr) minmax(110px, 0.65fr) minmax(190px, 1.1fr);
+}
+
+@media (max-width: 991px) {
+  .dealsTable :global(thead),
+  .dealsTable :global(tbody),
+  .dealsTable :global(.table-head),
+  .dealsTable :global(.crm-quo-row) {
+    min-width: 0;
+  }
+
+  .dealsTable :global(.crm-quo-row) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "id status payment"
+      "contact contact contact"
+      "plan plan plan"
+      "assigned assigned assigned";
+  }
+
+  .dealsTable :global(td[data-label="Payment Status"]) {
+    grid-area: payment;
+    width: auto !important;
+    text-align: right !important;
+  }
+}
+
 .assignedUser {
   display: flex;
   align-items: center;
