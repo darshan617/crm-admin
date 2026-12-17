@@ -1,8 +1,8 @@
-
 import React, { useEffect, useState } from "react";
 import styles from "./Layout.module.css";
 import Navbar from "./navbar/Navbar";
 import Sidebar from "./sidebar/Sidebar";
+import FollowupReminder from "../follow-up/follow-up-reminder/FollowupReminder";
 
 const COMPACT_SIDEBAR_QUERY = "(max-width: 1100px)";
 
@@ -43,9 +43,7 @@ const Layout = ({ children }) => {
 
   return (
     <div
-      className={`${styles.layout} ${
-        !sidebarCollapsed ? styles.expanded : ""
-      }`}
+      className={`${styles.layout} ${!sidebarCollapsed ? styles.expanded : ""}`}
     >
       <Sidebar
         collapsed={sidebarCollapsed}
@@ -68,6 +66,7 @@ const Layout = ({ children }) => {
       <main className={styles.content} onClick={handleCloseSidebar}>
         {children}
       </main>
+      <FollowupReminder />
     </div>
   );
 };
