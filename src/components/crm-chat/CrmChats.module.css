@@ -157,11 +157,16 @@
 }
 
 .chatListRow {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0;
   border-radius: 10px;
   transition: background 140ms ease;
+}
+
+.chatListRow .chatResult {
+  position: static;
 }
 
 .chatListRow:hover {
@@ -172,6 +177,7 @@
   width: auto;
   min-width: 0;
   flex: 1;
+  padding-right: 0;
 }
 
 .chatListRow .chatItem:hover {
@@ -184,19 +190,41 @@
 }
 
 .chatMenuTrigger {
+  position: absolute;
+  right: 4px;
+  bottom: 1px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 30px;
-  width: 30px;
+  width: 24px;
   height: 30px;
-  margin-right: 4px;
   padding: 2px;
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: #64748b;
   cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    opacity 140ms ease,
+    visibility 140ms ease;
+}
+
+.chatListRow:hover .chatMenuTrigger,
+.chatListEntry:focus-within .chatMenuTrigger,
+.chatMenuTrigger[aria-expanded="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.chatListRow:hover .pinnedIcon,
+.chatListEntry:focus-within .pinnedIcon {
+  right: 28px;
 }
 
 .chatMenuTrigger:hover,
@@ -208,6 +236,18 @@
 .chatMenuTrigger svg {
   width: 18px;
   height: 18px;
+}
+
+@media (hover: none) {
+  .chatMenuTrigger {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .chatListRow .pinnedIcon {
+    right: 28px;
+  }
 }
 
 .chatMenu {
@@ -257,6 +297,9 @@
 }
 
 .pinnedIcon {
+  position: absolute;
+  right: 8px;
+  bottom: 9px;
   color: var(--primary);
 }
 
@@ -327,8 +370,9 @@
 .chatTopRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
+  padding-right: 54px;
 }
 
 .chatName {
@@ -341,6 +385,9 @@
 }
 
 .chatTime {
+  position: absolute;
+  top: 9px;
+  right: 8px;
   flex-shrink: 0;
   color: #7d8798;
   font-size: 10px;
@@ -1387,14 +1434,16 @@
     display: none;
   }
 
+  .chatTopRow {
+    padding-right: 0;
+  }
+
   .chatPreview {
     font-size: 10px;
   }
 
   .chatMenuTrigger {
-    flex-basis: 24px;
-    width: 24px;
-    margin-right: 1px;
+    right: 1px;
   }
 
   .pinnedIcon,
