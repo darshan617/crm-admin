@@ -6,7 +6,6 @@ import {
   FiDownload,
   FiFileText,
   FiCornerUpLeft,
-  FiMapPin,
   FiMoreVertical,
   FiPlus,
   FiTrash2,
@@ -36,6 +35,7 @@ import { useRouter } from "next/router";
 import Link from "next/link";
 import Image from "next/image";
 import { FaRegTrashAlt } from "react-icons/fa";
+import { BsPinAngle } from "react-icons/bs";
 
 const AVATAR_COLORS = [
   "#f59e0b",
@@ -1836,7 +1836,7 @@ const CrmChats = () => {
                           </span>
                         </span>
                         {chat?.isPinned && (
-                          <FiMapPin
+                          <BsPinAngle
                             className={styles.pinnedIcon}
                             aria-label="Pinned chat"
                           />
@@ -1872,7 +1872,7 @@ const CrmChats = () => {
                           disabled={pinningChatId === chatId}
                           onClick={() => handlePinToggle(chat)}
                         >
-                          <FiMapPin aria-hidden="true" />
+                          <BsPinAngle aria-hidden="true" />
                           {pinningChatId === chatId
                             ? chat.isPinned
                               ? "Unpinning..."
@@ -2035,14 +2035,12 @@ const CrmChats = () => {
                             type="button"
                             className={styles.chatMenuItem}
                             role="menuitem"
-                            disabled={
-                              pinningChatId === String(selectedChatId)
-                            }
+                            disabled={pinningChatId === String(selectedChatId)}
                             onClick={() =>
                               handlePinToggle(selectedChatForActions)
                             }
                           >
-                            <FiMapPin aria-hidden="true" />
+                            <BsPinAngle aria-hidden="true" />
                             {pinningChatId === String(selectedChatId)
                               ? selectedChatForActions.isPinned
                                 ? "Unpinning..."
