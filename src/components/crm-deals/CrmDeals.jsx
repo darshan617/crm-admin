@@ -578,7 +578,7 @@ export default function CrmDeals() {
                       </div>
 
                       <div>
-                        <h5>{deal?.plan_name}</h5>
+                        <h6>{deal?.plan_name}</h6>
 
                         <p className="plan-meta">
                           <span>{deal?.deal_type_label}</span>
@@ -629,7 +629,7 @@ export default function CrmDeals() {
                               {deal?.assigned_to?.charAt(0)}
                             </div>
 
-                            <h5>{deal?.assigned_to}</h5>
+                            <h6 className="m-0">{deal?.assigned_to}</h6>
                           </div>
 
                           <small>Added {deal?.created_at}</small>

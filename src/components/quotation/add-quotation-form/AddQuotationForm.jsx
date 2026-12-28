@@ -75,6 +75,8 @@ export default function Page() {
     renewal_date: "",
     plans: [blankRow()],
   });
+  console.log(formData);
+
   const [error, setError] = useState(null);
   const form = formData;
   const { plans } = formData;
@@ -434,9 +436,8 @@ export default function Page() {
     if (!getLeadDeatils?.data?.lead) return;
 
     const leadData = getLeadDeatils?.data?.lead;
-    const quotationServices = (Array.isArray(leadData?.services)
-      ? leadData.services
-      : []
+    const quotationServices = (
+      Array.isArray(leadData?.services) ? leadData.services : []
     ).filter(
       (service) =>
         service?.is_info === false ||
@@ -484,6 +485,14 @@ export default function Page() {
       plans: null,
     }));
   }, [getLeadDeatils?.data]);
+
+  useEffect(() => {
+    const firstCountryCode = ddData?.data?.options?.mobile_codes?.[0]?.code;
+    setFormData((current) => ({
+      ...current,
+      mobile_code: firstCountryCode || "91",
+    }));
+  }, [ddData?.data?.options?.mobile_codes]);
 
   if (!canCreateQuotation) return null;
 
@@ -709,9 +718,9 @@ export default function Page() {
                   value={form.mobile_code}
                   onChange={(e) => setField("mobile_code", e.target.value)}
                 >
-                  {countryCodes.map(([code, label]) => (
-                    <option key={code + label} value={code}>
-                      +{code} {label}
+                  {ddData?.data?.options?.mobile_codes?.map((c) => (
+                    <option key={c?.code} value={c?.code}>
+                      {c?.label}
                     </option>
                   ))}
                 </select>
@@ -986,8 +995,7 @@ export default function Page() {
                         row?.provider_id !== null &&
                         row?.provider_id !== undefined &&
                         row?.provider_id !== "" &&
-                        String(row?.provider_id) ===
-                          String(selectedProviderId)
+                        String(row?.provider_id) === String(selectedProviderId)
                       }
                       onChange={(e) =>
                         onRowInput(i, "provider_id", e.target.value)

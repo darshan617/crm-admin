@@ -65,6 +65,7 @@ export default function UpdateQuotationForm() {
   const [isLeadChanged, setIsLeadChanged] = useState(false);
   const form = formData;
   const { plans } = formData;
+  console.log(formData);
 
   const { data: ddData } = useGetQuotationDdDataQuery(undefined, {
     skip: !canEditQuotation,
@@ -571,9 +572,9 @@ export default function UpdateQuotationForm() {
                   value={form.mobile_code}
                   onChange={(e) => setField("mobile_code", e.target.value)}
                 >
-                  {countryCodes.map(([code, label]) => (
-                    <option key={code + label} value={code}>
-                      +{code} {label}
+                  {ddData?.data?.options?.mobile_codes?.map((c) => (
+                    <option key={c?.code} value={c?.code}>
+                      {c?.label}
                     </option>
                   ))}
                 </select>
@@ -825,8 +826,7 @@ export default function UpdateQuotationForm() {
                         row?.provider_id !== null &&
                         row?.provider_id !== undefined &&
                         row?.provider_id !== "" &&
-                        String(row?.provider_id) ===
-                          String(selectedProviderId)
+                        String(row?.provider_id) === String(selectedProviderId)
                       }
                       onChange={(e) =>
                         onRowInput(i, "provider_id", e.target.value)
