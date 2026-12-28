@@ -819,6 +819,117 @@
   box-shadow: none;
 }
 
+.quotationSettingsCard {
+  padding: 32px 30px 28px;
+  border: 1px solid #edf2f7;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.05);
+}
+
+.quotationSettingsTitle {
+  margin: 0 0 12px;
+  color: #172033;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.quotationSettingsDescription {
+  margin: 0 0 30px;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.quotationSettingsFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 275px));
+  column-gap: 100px;
+  row-gap: 24px;
+}
+
+.quotationSettingsField label {
+  display: block;
+  margin-bottom: 10px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.quotationSettingsField input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+  background: #fff;
+  color: #1e293b;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.quotationSettingsField input:focus {
+  border-color: #0056b3;
+  outline: 2px solid rgba(0, 86, 179, 0.1);
+}
+
+.quotationSettingsField input:disabled {
+  background: #f8fafc;
+  cursor: not-allowed;
+}
+
+.quotationSettingsField small {
+  display: block;
+  margin-top: 9px;
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.quotationSettingsUpdated {
+  margin: 48px 0 0;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.quotationSettingsSave {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 48px;
+  border: 0;
+  border-radius: 7px;
+  background: #0056b3;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.quotationSettingsSave:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.quotationSettingsMessage,
+.quotationSettingsError {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.quotationSettingsError p {
+  margin: 0 0 10px;
+}
+
+.quotationSettingsError button {
+  padding: 8px 14px;
+  border: 1px solid #dbe3ee;
+  border-radius: 6px;
+  background: #fff;
+  color: #0056b3;
+  font: inherit;
+  cursor: pointer;
+}
+
 @media (min-width: 1600px) {
   .shell {
     grid-template-columns: 250px minmax(0, 1fr);
@@ -1154,6 +1265,20 @@
   .profileSaveBtn {
     width: 100%;
     min-width: 0;
+  }
+
+  .quotationSettingsCard {
+    padding: 22px 18px;
+  }
+
+  .quotationSettingsFields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .quotationSettingsUpdated,
+  .quotationSettingsSave {
+    margin-top: 30px;
   }
 }
 

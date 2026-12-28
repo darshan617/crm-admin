@@ -80,6 +80,7 @@ export const apiSlice = createApi({
     "leads",
     "followUp",
     "crmLeads",
+    "quotationSettings",
     "crmDeals",
     "providers",
     "employees",

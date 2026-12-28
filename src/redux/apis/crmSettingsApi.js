@@ -195,6 +195,23 @@ const crmSettingsApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["crmLeads", "auth"],
     }),
+
+    quotationSettings: builder.query({
+      query: () => ({
+        url: "/settings/quotation",
+        method: "GET",
+      }),
+      providesTags: ["quotationSettings"],
+    }),
+
+    updateQuotationSettings: builder.mutation({
+      query: ({ body }) => ({
+        url: "/settings/quotation",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["quotationSettings"],
+    }),
   }),
 });
 
@@ -223,4 +240,6 @@ export const {
   useCompanyProfileQuery,
   useUploadCompanyProfileMutation,
   useUploadCompanyProfileLogoMutation,
+  useQuotationSettingsQuery,
+  useUpdateQuotationSettingsMutation,
 } = crmSettingsApi;

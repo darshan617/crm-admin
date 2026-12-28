@@ -993,13 +993,13 @@ const Followup = () => {
 
             {selected.length > 0 && (
               <div className={styles.selectionActionBar} role="toolbar">
-                <button
+                {/* <button
                   type="button"
                   className={styles.selectionAction}
                   onClick={openAssignPopup}
                 >
                   Assign Employee
-                </button>
+                </button> */}
                 <button
                   type="button"
                   className={styles.selectionAction}

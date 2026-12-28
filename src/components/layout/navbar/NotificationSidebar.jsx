@@ -305,8 +305,8 @@ const NotificationSidebar = ({ userCookie }) => {
           <div className={styles.notifHeaderMain}>
             <div className={styles.notifTitleRow}>
               <h3>{notificationData.title || "Notifications"}</h3>
-              {badgeCount > 0 && (
-                <span className={styles.notifBadge}>{badgeCount}</span>
+              {counts?.unread > 0 && (
+                <span className={styles.notifBadge}>{counts?.unread}</span>
               )}
             </div>
           </div>

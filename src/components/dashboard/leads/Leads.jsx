@@ -78,7 +78,7 @@ const Leads = () => {
       name: "",
       designation: "",
       email: "",
-      mobile_code: "91",
+      mobile_code: "",
       mobile: "",
       company_name: "",
       industry: "",
@@ -214,13 +214,12 @@ const Leads = () => {
   const countryOptions = locationNames(countriesData, "countries");
   const stateOptions = locationNames(statesData, "states");
   const cityOptions = locationNames(citiesData, "cities");
-  const selectedPlanProviderIndex =
-    formData.our_service_plan_detail.findIndex(
-      (item) =>
-        item.provider_id !== null &&
-        item.provider_id !== undefined &&
-        item.provider_id !== "",
-    );
+  const selectedPlanProviderIndex = formData.our_service_plan_detail.findIndex(
+    (item) =>
+      item.provider_id !== null &&
+      item.provider_id !== undefined &&
+      item.provider_id !== "",
+  );
 
   useEffect(() => {
     if (!selectedCountry || !selectedState || !selectedCity || !locationCheck) {
@@ -798,6 +797,18 @@ const Leads = () => {
     formData.domain.domain_type,
   ]);
 
+  useEffect(() => {
+    const firstCountryCode =
+      apiDropdownData?.data?.options?.mobile_codes?.[0]?.code;
+    setFormData((prev) => ({
+      ...prev,
+      customer_detail: {
+        ...prev.customer_detail,
+        mobile_code: firstCountryCode,
+      },
+    }));
+  }, [apiDropdownData?.data?.options?.mobile_codes]);
+
   return (
     <section className="content">
       <div className="page-header">
@@ -914,11 +925,18 @@ const Leads = () => {
                 </label>
                 <div className="phone-group">
                   <select
-                    value="91"
+                    value={formData?.customer_detail?.mobile_code}
                     name="mobile_code"
                     aria-label="Country code"
+                    onChange={(e) => handleFormChange(e, "customer_detail")}
                   >
-                    <option value="91">91</option>
+                    {apiDropdownData?.data?.options?.mobile_codes?.map(
+                      (item, idx) => {
+                        return (
+                          <option value={item?.code}>{item?.label}</option>
+                        );
+                      },
+                    )}
                   </select>
                   <input
                     type="tel"
@@ -1720,7 +1738,11 @@ const Leads = () => {
                               handleFormChange(e, "additional_contact", idx)
                             }
                           >
-                            <option value="91">91</option>
+                            {apiDropdownData?.data?.options?.lead_priority?.map(
+                              (item, idx) => {
+                                return <option value={item}>{item}</option>;
+                              },
+                            )}
                           </select>
                           <input
                             type="tel"
