@@ -36,6 +36,20 @@ const blankRow = () => ({
 
 const toDateInputValue = (value) => (value ? String(value).slice(0, 10) : "");
 
+const calculateValidDate = (validityDays) => {
+  const days = Number(validityDays);
+  if (!String(validityDays ?? "").trim() || !Number.isInteger(days) || days < 0) {
+    return "";
+  }
+
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 export default function UpdateQuotationForm() {
   const router = useRouter();
   const { showToast } = useToast();
@@ -118,10 +132,17 @@ export default function UpdateQuotationForm() {
   );
 
   const setField = (name, value) => {
-    setFormData((current) => ({ ...current, [name]: value }));
+    setFormData((current) => ({
+      ...current,
+      [name]: value,
+      ...(name === "validity_days"
+        ? { valid_date: calculateValidDate(value) }
+        : {}),
+    }));
     setError((current) => ({
       ...current,
       [name]: null,
+      ...(name === "validity_days" ? { valid_date: null } : {}),
     }));
   };
 
@@ -656,7 +677,7 @@ export default function UpdateQuotationForm() {
                 type="date"
                 name="valid_date"
                 value={form?.valid_date}
-                onChange={(e) => setField("valid_date", e.target.value)}
+                readOnly
               />
               <div className="form-hint end-hint"></div>
 

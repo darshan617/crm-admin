@@ -47,6 +47,24 @@ const toDateInputValue = (value) => {
   return date.slice(0, 10);
 };
 
+const calculateValidDate = (validityDays) => {
+  const days = Number(validityDays);
+  if (
+    !String(validityDays ?? "").trim() ||
+    !Number.isInteger(days) ||
+    days < 0
+  ) {
+    return "";
+  }
+
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 export default function Page() {
   const { showToast } = useToast();
   const router = useRouter();
@@ -183,10 +201,17 @@ export default function Page() {
   };
 
   const setField = (name, value) => {
-    setFormData((current) => ({ ...current, [name]: value }));
+    setFormData((current) => ({
+      ...current,
+      [name]: value,
+      ...(name === "validity_days"
+        ? { valid_date: calculateValidDate(value) }
+        : {}),
+    }));
     setError((current) => ({
       ...current,
       [name]: null,
+      ...(name === "validity_days" ? { valid_date: null } : {}),
     }));
   };
 
@@ -343,7 +368,7 @@ export default function Page() {
     if (!formData.name?.trim()) {
       newError.name = "Please enter name.";
     }
-    if (!formData.validity_days?.trim()) {
+    if (!String(formData.validity_days ?? "").trim()) {
       newError.validity_days = "Please enter validity period.";
     }
     if (!formData.valid_date?.trim()) {
@@ -465,9 +490,9 @@ export default function Page() {
       mobile: leadData?.mobile || "",
       domain_name: leadData?.domain || "",
       domain_type: leadData?.domain_type || "",
-      validity_days: leadData?.validity_days || "",
-      validity_days: leadData?.valid_date || "",
-      valid_date: leadData?.valid_date || "",
+      validity_days:
+        leadData?.validity_days == null ? "" : String(leadData.validity_days),
+      valid_date: toDateInputValue(leadData?.valid_date),
       sac: leadData?.sac || "",
       domain_start: leadData?.domain_start || "",
       domain_end: leadData?.domain_end || "",
@@ -503,8 +528,11 @@ export default function Page() {
     setFormData((current) => ({
       ...current,
       mobile_code: firstCountryCode || "91",
-      valid_date: ddData?.data?.validity?.valid_date,
-      validity_days: ddData?.data?.validity?.validity_days,
+      valid_date: toDateInputValue(ddData?.data?.validity?.valid_date),
+      validity_days:
+        ddData?.data?.validity?.validity_days == null
+          ? ""
+          : String(ddData.data.validity.validity_days),
     }));
   }, [ddData?.data?.options?.mobile_codes, ddData?.data?.validity]);
 
@@ -824,7 +852,7 @@ export default function Page() {
                 type="date"
                 name="valid_date"
                 value={form?.valid_date}
-                onChange={(e) => setField("valid_date", e.target.value)}
+                readOnly
               />
               <div className="form-hint end-hint"></div>
 
