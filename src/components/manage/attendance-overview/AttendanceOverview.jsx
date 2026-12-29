@@ -540,19 +540,6 @@ export default function AttendanceOverview() {
           </p>
 
           <div className={styles.tableTools}>
-            {attendance.capabilities.canFilter ? (
-              <button
-                type="button"
-                className={styles.filterBtn}
-                aria-expanded={filtersOpen}
-                aria-controls="attendance-filters"
-                onClick={() => setFiltersOpen((open) => !open)}
-              >
-                <FiSliders size={14} aria-hidden="true" />
-                Filters
-              </button>
-            ) : null}
-
             {attendance.capabilities.canSearch ? (
               <form
                 className={styles.searchWrap}
@@ -573,6 +560,22 @@ export default function AttendanceOverview() {
             ) : null}
           </div>
         </div>
+
+        {attendance.capabilities.canFilter ? (
+          <div className={styles.filterBar}>
+            <span className={styles.filterBarLine} aria-hidden="true" />
+            <button
+              type="button"
+              className={styles.filterBtn}
+              aria-expanded={filtersOpen}
+              aria-controls="attendance-filters"
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <FiSliders size={14} aria-hidden="true" />
+              Filters
+            </button>
+          </div>
+        ) : null}
 
         {attendance.capabilities.canFilter ? (
           <div

@@ -24,6 +24,7 @@ import { useToast } from "@/custom-hooks/toast/ToastProvider";
 import usePermissions from "@/custom-hooks/permissions/usePermissions";
 import SendQuotationPopup from "../send-quotation-popupo/SendQuotationPopup";
 import DiscountRequestPopup from "../discount-request-popup/DiscountRequestPopup";
+import Cookies from "js-cookie";
 
 function QuotationCard({ quotation, isOpen, onToggle }) {
   const router = useRouter();
@@ -36,6 +37,12 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
   const { showToast } = useToast();
   const [downloadQuotation, { isFetching: isDownloading }] =
     useLazyDownloadQuotationQuery();
+
+  const userData = Cookies.get("CRM_USER")
+    ? JSON.parse(Cookies.get("CRM_USER"))
+    : {};
+
+  console.log(userData);
 
   const isApproved = quotation?.quotation_status?.toLowerCase() === "approved";
   const rejectionReason =
@@ -167,14 +174,24 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
       <div className={styles.quotationTopMeta}>
         <div className={styles.qmetaField}>
           <span>Customer status</span>
-          <strong>
+          <strong className="text-capitalize">
             {quotation?.customer_status || quotation?.status || "—"}
+          </strong>
+        </div>
+        <div className={styles.qmetaField}>
+          <span>Quotation</span>
+          <strong>
+            {quotation?.quotation_status_label ||
+              quotation?.quotation_status ||
+              "—"}
           </strong>
         </div>
         <div className={styles.qmetaField}>
           <span>Invoice</span>
           <strong>
-            {quotation?.invoice_status || quotation?.invoice || "—"}
+            {quotation?.invoice_status_label ||
+              quotation?.invoice_status ||
+              "—"}
           </strong>
         </div>
         {rejectionReason && (
@@ -224,7 +241,7 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
         <hr />
 
         <div className={styles.quotationTo}>
-          <p>To,</p>
+          <p>Dear,</p>
           <strong>{contactName},</strong>
           <span>{quotation?.company_name || quotation?.toCompany || "—"}</span>
           {quotation?.addressLine1 && <span>{quotation.addressLine1}</span>}
@@ -359,9 +376,9 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
 
         <div className={styles.quotationSignature}>
           <span>Regards,</span>
-          <strong>Shradha Kadam</strong>
-          <span>Hr Admin – Cloud Services</span>
-          <span>+91 9081929293</span>
+          <strong>{userData?.name || "-"}</strong>
+          <span>{userData?.role_label || "-"}</span>
+          <span>{userData?.number || "-"}</span>
         </div>
 
         <div className={styles.quotationFooter}>

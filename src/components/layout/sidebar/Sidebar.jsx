@@ -106,6 +106,15 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
   const isRouteActive = (url) => {
     return currentPath === url || currentPath.startsWith(`${url}/`);
   };
+  const visibleSections = SIDEBAR_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) =>
+      item.children
+        ? item.children.some((child) => ready && canView(child.moduleKey))
+        : canView(item.moduleKey),
+    ),
+  })).filter((section) => section.items.length);
+
   useEffect(() => {
     if (!data?.data?.can_check_in) {
       setIsCheckin(true);
@@ -165,7 +174,7 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
             <span className={`${styles.slider} ${styles.round}`}></span>
           </label>
         </div>
-        {SIDEBAR_SECTIONS?.map((section) => (
+        {visibleSections.map((section) => (
           <React.Fragment key={section?.key}>
             <span
               className={`${styles.sectionLabel} ${
@@ -175,7 +184,7 @@ const Sidebar = ({ collapsed, onExpandSidebar }) => {
               {section?.name}
             </span>
 
-            {section?.items?.map((item) => {
+            {section.items.map((item) => {
               const Icon = item.icon;
 
               if (item.children) {

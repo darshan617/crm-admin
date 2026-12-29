@@ -18,6 +18,7 @@ import {
   FiUserPlus,
   FiUserCheck,
   FiFileText,
+  FiCalendar,
 } from "react-icons/fi";
 
 import styles from "@/components/manage/crm-setting/crmSetting.module.css";
@@ -47,6 +48,8 @@ import {
   useCreateDesignationMutation,
   useUpdateDesignationMutation,
   useDeleteLeadsDesignationMutation,
+  useQuotationSettingsQuery,
+  useUpdateQuotationSettingsMutation,
 } from "@/redux/apis/crmSettingsApi";
 
 import { useToast } from "@/custom-hooks/toast/ToastProvider";
@@ -188,13 +191,23 @@ const TABS = [
   {
     key: "company-profile",
 
-    label: "Company Profile PDF",
+    label: "Company Profile",
 
-    singular: "Company Profile PDF",
+    singular: "Company Profile",
 
     icon: FiFileText,
 
     isUploadPanel: true,
+  },
+
+  {
+    key: "quotation-invoice",
+
+    label: "Quotation & Invoice",
+
+    singular: "Quotation & Invoice",
+
+    icon: FiCalendar,
   },
 ];
 
@@ -385,6 +398,8 @@ export default function CrmSetting() {
 
   const isCompanyProfile = activeKey === "company-profile";
 
+  const isQuotationInvoice = activeKey === "quotation-invoice";
+
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
 
@@ -418,6 +433,12 @@ export default function CrmSetting() {
   const designations = useLeadsDesignationSearchQuery(debouncedSearch, {
     skip: !canSeeSettings || !isDesignation,
   });
+
+  const quotationSettings = useQuotationSettingsQuery(undefined, {
+    skip: !canSeeSettings || !isQuotationInvoice,
+  });
+  const [updateQuotationSettings, { isLoading: isSavingQuotationSettings }] =
+    useUpdateQuotationSettingsMutation();
 
   let query = null;
 
@@ -627,6 +648,51 @@ export default function CrmSetting() {
     closePopup();
   };
 
+  const handleQuotationSettingsSave = async (event) => {
+    event.preventDefault();
+
+    if (!canEditSetting) return;
+
+    const form = new FormData(event.currentTarget);
+    const settings = quotationSettings.data?.data;
+    const maxDays = Number(settings?.max_days) || 365;
+    const validityDays = Number(form.get("quotation_validity_days"));
+    const paymentDueDays = Number(form.get("invoice_payment_due_days"));
+
+    if (
+      !Number.isInteger(validityDays) ||
+      validityDays < 1 ||
+      validityDays > maxDays ||
+      !Number.isInteger(paymentDueDays) ||
+      paymentDueDays < 1 ||
+      paymentDueDays > maxDays
+    ) {
+      showToast(`Enter a whole number between 1 and ${maxDays} days.`, "error");
+      return;
+    }
+
+    try {
+      const response = await updateQuotationSettings({
+        body: {
+          quotation_validity_days: validityDays,
+          invoice_payment_due_days: paymentDueDays,
+        },
+      }).unwrap();
+
+      if (response?.success === false) {
+        showToast(response?.message || "Unable to save settings.", "error");
+        return;
+      }
+
+      showToast("Quotation and invoice settings saved successfully.", "success");
+    } catch (error) {
+      showToast(
+        error?.data?.message || error?.message || "Unable to save settings.",
+        "error",
+      );
+    }
+  };
+
   if (!canSeeSettings) return null;
 
   return (
@@ -671,7 +737,7 @@ export default function CrmSetting() {
             <h2 className={styles.title}>{activeTab.label}</h2>
           </div>
 
-          {canAddSetting && !isCompanyProfile && (
+          {canAddSetting && !isCompanyProfile && !isQuotationInvoice && (
             <button
               type="button"
               onClick={() => openPopup()}
@@ -689,6 +755,110 @@ export default function CrmSetting() {
             <CompanyProfileLogo canEdit={canEditSetting} />
             <CompanyProfilePdf canEdit={canEditSetting} />
           </div>
+        ) : isQuotationInvoice ? (
+          <section className={styles.quotationSettingsCard}>
+            <h3 className={styles.quotationSettingsTitle}>
+              Quotation &amp; invoice defaults
+            </h3>
+            <p className={styles.quotationSettingsDescription}>
+              New quotations get this validity automatically. Users with the{" "}
+              <strong>Change Quotation Validity</strong> permission can change
+              it per quotation.
+            </p>
+
+            {quotationSettings.isLoading ? (
+              <p className={styles.quotationSettingsMessage}>
+                Loading quotation and invoice settings...
+              </p>
+            ) : quotationSettings.isError ? (
+              <div className={styles.quotationSettingsError}>
+                <p>Unable to load quotation and invoice settings.</p>
+                <button
+                  type="button"
+                  onClick={() => quotationSettings.refetch()}
+                >
+                  Try Again
+                </button>
+              </div>
+            ) : (
+              <form
+                key={quotationSettings.dataUpdatedAt}
+                className={styles.quotationSettingsForm}
+                onSubmit={handleQuotationSettingsSave}
+              >
+                <div className={styles.quotationSettingsFields}>
+                  <div className={styles.quotationSettingsField}>
+                    <label htmlFor="quotation-validity-days">
+                      Default quotation validity (days){" "}
+                      <span className={styles.popupRequired}>*</span>
+                    </label>
+                    <input
+                      id="quotation-validity-days"
+                      type="number"
+                      min="1"
+                      max={Number(quotationSettings.data?.data?.max_days) || 365}
+                      step="1"
+                      required
+                      name="quotation_validity_days"
+                      defaultValue={
+                        quotationSettings.data?.data?.quotation_validity_days ??
+                        ""
+                      }
+                      disabled={!canEditSetting}
+                    />
+                    <small>
+                      e.g. 15 or 30. Expiry date = quotation date + these days.
+                    </small>
+                  </div>
+
+                  <div className={styles.quotationSettingsField}>
+                    <label htmlFor="invoice-payment-due-days">
+                      Invoice payment due (days){" "}
+                      <span className={styles.popupRequired}>*</span>
+                    </label>
+                    <input
+                      id="invoice-payment-due-days"
+                      type="number"
+                      min="1"
+                      max={Number(quotationSettings.data?.data?.max_days) || 365}
+                      step="1"
+                      required
+                      name="invoice_payment_due_days"
+                      defaultValue={
+                        quotationSettings.data?.data
+                          ?.invoice_payment_due_days ?? ""
+                      }
+                      disabled={!canEditSetting}
+                    />
+                    <small>
+                      Payment due date = invoice date + these days.
+                    </small>
+                  </div>
+                </div>
+
+                {quotationSettings.data?.data?.updated_at ? (
+                  <p className={styles.quotationSettingsUpdated}>
+                    Last updated{" "}
+                    {String(quotationSettings.data.data.updated_at)
+                      .replace("T", " ")
+                      .slice(0, 19)}
+                  </p>
+                ) : null}
+
+                {canEditSetting ? (
+                  <button
+                    type="submit"
+                    className={styles.quotationSettingsSave}
+                    disabled={isSavingQuotationSettings}
+                  >
+                    {isSavingQuotationSettings
+                      ? "Saving..."
+                      : "Save settings"}
+                  </button>
+                ) : null}
+              </form>
+            )}
+          </section>
         ) : (
           <>
             {summaryCards.length > 0 && (

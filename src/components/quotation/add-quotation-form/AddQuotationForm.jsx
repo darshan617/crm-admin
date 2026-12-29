@@ -47,6 +47,24 @@ const toDateInputValue = (value) => {
   return date.slice(0, 10);
 };
 
+const calculateValidDate = (validityDays) => {
+  const days = Number(validityDays);
+  if (
+    !String(validityDays ?? "").trim() ||
+    !Number.isInteger(days) ||
+    days < 0
+  ) {
+    return "";
+  }
+
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 export default function Page() {
   const { showToast } = useToast();
   const router = useRouter();
@@ -65,6 +83,8 @@ export default function Page() {
     mobile_code: "91",
     mobile: "",
     discount: "",
+    validity_days: "",
+    valid_date: "",
     deal_type: "new",
     domain_type: "",
     domain_name: "",
@@ -75,6 +95,8 @@ export default function Page() {
     renewal_date: "",
     plans: [blankRow()],
   });
+  console.log(formData);
+
   const [error, setError] = useState(null);
   const form = formData;
   const { plans } = formData;
@@ -179,10 +201,17 @@ export default function Page() {
   };
 
   const setField = (name, value) => {
-    setFormData((current) => ({ ...current, [name]: value }));
+    setFormData((current) => ({
+      ...current,
+      [name]: value,
+      ...(name === "validity_days"
+        ? { valid_date: calculateValidDate(value) }
+        : {}),
+    }));
     setError((current) => ({
       ...current,
       [name]: null,
+      ...(name === "validity_days" ? { valid_date: null } : {}),
     }));
   };
 
@@ -339,6 +368,12 @@ export default function Page() {
     if (!formData.name?.trim()) {
       newError.name = "Please enter name.";
     }
+    if (!String(formData.validity_days ?? "").trim()) {
+      newError.validity_days = "Please enter validity period.";
+    }
+    if (!formData.valid_date?.trim()) {
+      newError.valid_date = "Please enter expiry date.";
+    }
 
     if (!formData.email?.trim()) {
       newError.email = "Please enter email.";
@@ -434,15 +469,15 @@ export default function Page() {
     if (!getLeadDeatils?.data?.lead) return;
 
     const leadData = getLeadDeatils?.data?.lead;
-    const quotationServices = (Array.isArray(leadData?.services)
-      ? leadData.services
-      : []
+    const quotationServices = (
+      Array.isArray(leadData?.services) ? leadData.services : []
     ).filter(
       (service) =>
         service?.is_info === false ||
         service?.is_info === 0 ||
         service?.is_info === "0",
     );
+    console.log(leadData, "sssss");
 
     setFormData((current) => ({
       ...current,
@@ -455,6 +490,9 @@ export default function Page() {
       mobile: leadData?.mobile || "",
       domain_name: leadData?.domain || "",
       domain_type: leadData?.domain_type || "",
+      validity_days:
+        leadData?.validity_days == null ? "" : String(leadData.validity_days),
+      valid_date: toDateInputValue(leadData?.valid_date),
       sac: leadData?.sac || "",
       domain_start: leadData?.domain_start || "",
       domain_end: leadData?.domain_end || "",
@@ -484,6 +522,19 @@ export default function Page() {
       plans: null,
     }));
   }, [getLeadDeatils?.data]);
+
+  useEffect(() => {
+    const firstCountryCode = ddData?.data?.options?.mobile_codes?.[0]?.code;
+    setFormData((current) => ({
+      ...current,
+      mobile_code: firstCountryCode || "91",
+      valid_date: toDateInputValue(ddData?.data?.validity?.valid_date),
+      validity_days:
+        ddData?.data?.validity?.validity_days == null
+          ? ""
+          : String(ddData.data.validity.validity_days),
+    }));
+  }, [ddData?.data?.options?.mobile_codes, ddData?.data?.validity]);
 
   if (!canCreateQuotation) return null;
 
@@ -709,9 +760,9 @@ export default function Page() {
                   value={form.mobile_code}
                   onChange={(e) => setField("mobile_code", e.target.value)}
                 >
-                  {countryCodes.map(([code, label]) => (
-                    <option key={code + label} value={code}>
-                      +{code} {label}
+                  {ddData?.data?.options?.mobile_codes?.map((c) => (
+                    <option key={c?.code} value={c?.code}>
+                      {c?.label}
                     </option>
                   ))}
                 </select>
@@ -774,6 +825,39 @@ export default function Page() {
               )}
               {error?.discount && (
                 <p className={styles.errorMessage}>{error.discount}</p>
+              )}
+            </div>
+            <div className="form-group">
+              <label>
+                Validity Period (days)<span>*</span>
+              </label>
+              <input
+                type="number"
+                name="validity_days"
+                min="0"
+                step={1}
+                value={form.validity_days}
+                onChange={(e) => setField("validity_days", e.target.value)}
+                required
+              />
+
+              {error?.validity_days && (
+                <p className={styles.errorMessage}>{error.validity_days}</p>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label>Expiry Date</label>
+              <input
+                type="date"
+                name="valid_date"
+                value={form?.valid_date}
+                readOnly
+              />
+              <div className="form-hint end-hint"></div>
+
+              {error?.valid_date && (
+                <p className={styles.errorMessage}>{error.valid_date}</p>
               )}
             </div>
 
@@ -986,8 +1070,7 @@ export default function Page() {
                         row?.provider_id !== null &&
                         row?.provider_id !== undefined &&
                         row?.provider_id !== "" &&
-                        String(row?.provider_id) ===
-                          String(selectedProviderId)
+                        String(row?.provider_id) === String(selectedProviderId)
                       }
                       onChange={(e) =>
                         onRowInput(i, "provider_id", e.target.value)
