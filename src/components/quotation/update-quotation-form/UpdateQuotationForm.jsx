@@ -51,6 +51,8 @@ export default function UpdateQuotationForm() {
     mobile_code: "91",
     mobile: "",
     discount: "",
+    validity_days: "",
+    valid_date: "",
     deal_type: "new",
     domain_type: "",
     domain_name: "",
@@ -246,6 +248,12 @@ export default function UpdateQuotationForm() {
     if (!formData.name?.trim()) {
       newError.name = "Please enter name.";
     }
+    if (!String(formData.validity_days ?? "").trim()) {
+      newError.validity_days = "Please enter validity period.";
+    }
+    if (!formData.valid_date?.trim()) {
+      newError.valid_date = "Please enter expiry date.";
+    }
 
     if (!formData.email?.trim()) {
       newError.email = "Please enter email.";
@@ -314,9 +322,8 @@ export default function UpdateQuotationForm() {
       setField("domain_type", "new");
     }
   }, [domainAvailable?.data, formData.domain_name]);
-
   useEffect(() => {
-    if (!data) return;
+    if (!data || !quotationDetail) return;
 
     const quotationPlans = Array.isArray(data.plans) ? data.plans : [];
     // Hydrate editable form state when the quotation query resolves.
@@ -337,6 +344,10 @@ export default function UpdateQuotationForm() {
       mobile_code: data.mobile_code ?? "91",
       mobile: data.mobile ?? "",
       discount: data.discount ?? "",
+      valid_date: toDateInputValue(quotationDetail?.data?.validity?.valid_date),
+      validity_days: String(
+        quotationDetail?.data?.validity?.validity_days ?? "",
+      ),
       deal_type: data.deal_type ?? "new",
       domain_type: data.domain_type ?? (data.domain_name ? "existing" : ""),
       domain_name: data.domain_name ?? "",
@@ -366,7 +377,7 @@ export default function UpdateQuotationForm() {
           : [blankRow()],
     }));
     setError(null);
-  }, [data]);
+  }, [data, quotationDetail]);
 
   useEffect(() => {
     if (!getLeadDeatils?.data?.lead) return;
@@ -385,6 +396,9 @@ export default function UpdateQuotationForm() {
       mobile: leadData?.mobile || "",
       domain_name: leadData?.domain || "",
       domain_type: leadData?.domain_type || "",
+      validity_days:
+        leadData?.validity_days == null ? "" : String(leadData.validity_days),
+      valid_date: toDateInputValue(leadData?.valid_date),
       sac: leadData?.sac || "",
       domain_start: toDateInputValue(leadData?.domain_start),
       domain_end: toDateInputValue(leadData?.domain_end),
@@ -614,6 +628,40 @@ export default function UpdateQuotationForm() {
               />
               {error?.discount && (
                 <p className={styles.errorMessage}>{error.discount}</p>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label>
+                Validity Period (days)<span>*</span>
+              </label>
+              <input
+                type="number"
+                name="validity_days"
+                min="0"
+                step={1}
+                value={form.validity_days}
+                onChange={(e) => setField("validity_days", e.target.value)}
+                required
+              />
+
+              {error?.validity_days && (
+                <p className={styles.errorMessage}>{error.validity_days}</p>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label>Expiry Date</label>
+              <input
+                type="date"
+                name="valid_date"
+                value={form?.valid_date}
+                onChange={(e) => setField("valid_date", e.target.value)}
+              />
+              <div className="form-hint end-hint"></div>
+
+              {error?.valid_date && (
+                <p className={styles.errorMessage}>{error.valid_date}</p>
               )}
             </div>
 
