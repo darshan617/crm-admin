@@ -177,6 +177,14 @@ const crmSettingsApi = apiSlice.injectEndpoints({
       }),
       providesTags: ["crmLeads"],
     }),
+    updateBankDetails: builder.mutation({
+      query: ({ body }) => ({
+        url: "/settings/company-profile/bank",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["crmLeads"],
+    }),
 
     uploadCompanyProfile: builder.mutation({
       query: ({ body }) => ({
@@ -238,6 +246,7 @@ export const {
   useDeleteLeadsDesignationMutation,
   useLeadsDesignationSearchQuery,
   useCompanyProfileQuery,
+  useUpdateBankDetailsMutation,
   useUploadCompanyProfileMutation,
   useUploadCompanyProfileLogoMutation,
   useQuotationSettingsQuery,

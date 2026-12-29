@@ -44,7 +44,9 @@
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 180ms ease, color 180ms ease;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
 }
 
 .sideNavItem:hover {
@@ -168,5 +170,69 @@
 
   .addButton {
     width: 100%;
+  }
+}
+
+/* ---------- desktop sidebar (keep at the end) ---------- */
+@media (min-width: 981px) {
+  .pageShell {
+    --header-height: 75px;
+    --page-pad-x: 65px; /* page padding left of the sidebar */
+    --sidebar-width: 300px;
+    grid-template-columns: calc(
+        var(--sidebar-width) - var(--page-pad-x) + 12px
+      ) minmax(0, 1fr);
+  }
+
+  .sidePanel {
+    position: fixed;
+    top: var(--header-height);
+    bottom: 0; /* always reaches the bottom of the window */
+    z-index: 1;
+    width: var(--sidebar-width);
+    margin: 0 0 0 calc(-1 * var(--page-pad-x));
+    padding: 28px 16px;
+    border: 0;
+    border-right: 1px solid #edf2f7;
+    border-radius: 0;
+    box-shadow: 4px 0 14px rgba(15, 23, 42, 0.04);
+    box-sizing: border-box;
+  }
+
+  /* the fixed panel leaves the grid, so keep the content in column 2 */
+  .page {
+    grid-column: 2;
+  }
+
+  .sideTitle {
+    margin: 0 0 16px;
+    font-size: 13px;
+  }
+
+  .sideNav {
+    gap: 3px;
+  }
+
+  .sideNavItem {
+    gap: 14px;
+    min-height: 44px;
+    color: #555d6b;
+    font-size: 14px;
+  }
+
+  .sideNavItemActive {
+    color: #374151;
+    font-weight: 500;
+  }
+
+  .navIconWrap,
+  .sideNavItemActive .navIconWrap {
+    flex-basis: 20px;
+    color: #555d6b;
+  }
+
+  .navIconWrap svg {
+    width: 20px;
+    height: 20px;
   }
 }
