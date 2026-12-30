@@ -179,9 +179,9 @@
     --header-height: 75px;
     --page-pad-x: 65px; /* page padding left of the sidebar */
     --sidebar-width: 300px;
-    grid-template-columns: calc(
-        var(--sidebar-width) - var(--page-pad-x) + 12px
-      ) minmax(0, 1fr);
+    grid-template-columns:
+      calc(var(--sidebar-width) - var(--page-pad-x) + 12px)
+      minmax(0, 1fr);
   }
 
   .sidePanel {

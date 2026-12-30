@@ -68,9 +68,11 @@ const calculateValidDate = (validityDays) => {
 export default function Page() {
   const { showToast } = useToast();
   const router = useRouter();
-  const { canAdd } = usePermissions();
+  const { canAdd, canView } = usePermissions();
   const canCreateQuotation =
     canAdd("quotations") || canAdd("create_quotations");
+  const canEditValidityPeriod =
+    canView("quotation_validity") || canAdd("quotation_validity");
   const [debouncedEmail, setDebouncedEmail] = useState("");
   const [showEmailSuggestions, setShowEmailSuggestions] = useState(false);
   const [formData, setFormData] = useState({
@@ -839,6 +841,11 @@ export default function Page() {
                 value={form.validity_days}
                 onChange={(e) => setField("validity_days", e.target.value)}
                 required
+                disabled={!canEditValidityPeriod}
+                style={{
+                  cursor: !canEditValidityPeriod ? "not-allowed" : "",
+                  background: !canEditValidityPeriod ? "#f5f5f5" : "",
+                }}
               />
 
               {error?.validity_days && (
