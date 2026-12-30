@@ -124,13 +124,15 @@ const CompanyBankDetail = () => {
           ))}
         </div>
 
-        <button
-          type="submit"
-          className={styles.button}
-          disabled={isBusy || isError}
-        >
-          {isUpdatingBankDetails ? "Saving..." : "Save bank details"}
-        </button>
+        <div className="w-100 ">
+          <button
+            type="submit"
+            className={styles.button}
+            disabled={isBusy || isError}
+          >
+            {isUpdatingBankDetails ? "Saving..." : "Save bank details"}
+          </button>
+        </div>
       </form>
     </div>
   );
