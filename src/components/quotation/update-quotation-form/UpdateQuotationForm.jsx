@@ -38,7 +38,11 @@ const toDateInputValue = (value) => (value ? String(value).slice(0, 10) : "");
 
 const calculateValidDate = (validityDays) => {
   const days = Number(validityDays);
-  if (!String(validityDays ?? "").trim() || !Number.isInteger(days) || days < 0) {
+  if (
+    !String(validityDays ?? "").trim() ||
+    !Number.isInteger(days) ||
+    days < 0
+  ) {
     return "";
   }
 
@@ -53,8 +57,10 @@ const calculateValidDate = (validityDays) => {
 export default function UpdateQuotationForm() {
   const router = useRouter();
   const { showToast } = useToast();
-  const { canEdit } = usePermissions();
+  const { canEdit, canAdd, canView } = usePermissions();
   const canEditQuotation = canEdit("quotations");
+  const canEditValidityPeriod =
+    canView("quotation_validity") || canEdit("quotation_validity");
   const [formData, setFormData] = useState({
     lead: "",
     company_name: "",
@@ -664,6 +670,11 @@ export default function UpdateQuotationForm() {
                 value={form.validity_days}
                 onChange={(e) => setField("validity_days", e.target.value)}
                 required
+                disabled={!canEditValidityPeriod}
+                style={{
+                  cursor: !canEditValidityPeriod ? "not-allowed" : "",
+                  background: !canEditValidityPeriod ? "#f5f5f5" : "",
+                }}
               />
 
               {error?.validity_days && (

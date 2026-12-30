@@ -11,6 +11,8 @@
   border-radius: 12px;
   background: #fff;
   border: 1px solid #edf2f7;
+  position: sticky;
+  top: 100px;
 }
 
 /* ---------- sidebar ---------- */
@@ -29,17 +31,20 @@
   flex-direction: column;
   gap: 6px;
 }
-
 .navLink {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   padding: 10px 14px;
+  border: none;
+  background: transparent;
   border-radius: 8px;
   color: #64748b;
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
+  cursor: pointer;
 }
 
 .navLinkActive {
@@ -930,16 +935,76 @@
   cursor: pointer;
 }
 
+.title {
+  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #34445c;
+}
+
+.note {
+  margin-bottom: 22px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #6b7a90;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 254px));
+  gap: 20px;
+}
+
+.label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #34445c;
+}
+
+.label span {
+  color: #e53935;
+}
+
+.input {
+  width: 100%;
+  height: 46px;
+  padding: 0 16px;
+  font-size: 16px;
+  color: #111;
+  background: #fff;
+  border: 1px solid #dfe5ee;
+  border-radius: 10px;
+  outline: none;
+}
+
+.input:focus {
+  border-color: #0056b3;
+  box-shadow: 0 0 0 3px rgba(0, 86, 179, 0.15);
+}
+
+.button {
+  display: block;
+  color: #fff;
+  cursor: pointer;
+  background: #0056b3;
+  border: none;
+  border-radius: 999px;
+  min-width: 220px;
+  padding: 11px 28px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px #0056b333;
+  margin: 10px auto;
+  margin-top: 20px;
+}
+
+.button:hover {
+  background: #004a99;
+}
+
 @media (min-width: 1600px) {
-  .shell {
-    grid-template-columns: 250px minmax(0, 1fr);
-    gap: 30px;
-  }
-
-  .card {
-    padding: 20px;
-  }
-
   .summaryGrid {
     gap: 20px;
   }
@@ -954,20 +1019,6 @@
 }
 
 @media (max-width: 1399px) {
-  .shell {
-    grid-template-columns: 200px minmax(0, 1fr);
-    gap: 20px;
-  }
-
-  .card {
-    padding: 14px;
-  }
-
-  .navLink {
-    padding: 10px;
-    font-size: 12px;
-  }
-
   .summaryGrid {
     gap: 12px;
   }
@@ -995,11 +1046,6 @@
 }
 
 @media (max-width: 1199px) {
-  .shell {
-    grid-template-columns: 180px minmax(0, 1fr);
-    gap: 16px;
-  }
-
   .summaryGrid,
   .summaryGrid[data-cards="4"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1481,5 +1527,65 @@
 
   .fileButton {
     padding: 9px;
+  }
+}
+
+/* ---------- desktop sidebar (keep at the end) ---------- */
+@media (min-width: 992px) {
+  .shell {
+    --header-height: 75px;
+    --page-pad-x: 60px; /* page padding left of the sidebar */
+    --sidebar-width: 300px;
+    grid-template-columns:
+      calc(var(--sidebar-width) - var(--page-pad-x) + 12px)
+      minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .card {
+    position: fixed;
+    top: var(--header-height);
+    bottom: 0; /* always reaches the bottom of the window */
+    z-index: 1;
+    width: var(--sidebar-width);
+    margin: 0 0 0 calc(-1 * var(--page-pad-x));
+    padding: 28px 16px;
+    border: 0;
+    border-right: 1px solid #edf2f7;
+    border-radius: 0;
+    box-shadow: 4px 0 14px rgba(15, 23, 42, 0.04);
+    box-sizing: border-box;
+  }
+
+  /* the fixed panel leaves the grid, so keep the content in column 2 */
+  .shell > :not(.card) {
+    grid-column: 2;
+  }
+
+  .sideTitle {
+    margin: 0 0 16px;
+    font-size: 13px;
+  }
+
+  .navList {
+    gap: 3px;
+  }
+
+  .navLink {
+    min-height: 44px;
+    gap: 14px;
+    font-size: 14px;
+    color: #555d6b;
+  }
+
+  .navLinkActive {
+    color: #374151;
+    font-weight: 500;
+  }
+
+  .navLink svg {
+    width: 20px;
+    height: 20px;
+    stroke: #555d6b;
   }
 }

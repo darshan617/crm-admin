@@ -54,6 +54,7 @@ import {
 
 import { useToast } from "@/custom-hooks/toast/ToastProvider";
 import usePermissions from "@/custom-hooks/permissions/usePermissions";
+import CompanyBankDetail from "./CompanyBankDetail";
 
 const TABS = [
   {
@@ -684,7 +685,10 @@ export default function CrmSetting() {
         return;
       }
 
-      showToast("Quotation and invoice settings saved successfully.", "success");
+      showToast(
+        "Quotation and invoice settings saved successfully.",
+        "success",
+      );
     } catch (error) {
       showToast(
         error?.data?.message || error?.message || "Unable to save settings.",
@@ -753,6 +757,7 @@ export default function CrmSetting() {
         {isCompanyProfile ? (
           <div className={styles.profileSettingsStack}>
             <CompanyProfileLogo canEdit={canEditSetting} />
+            <CompanyBankDetail />
             <CompanyProfilePdf canEdit={canEditSetting} />
           </div>
         ) : isQuotationInvoice ? (
@@ -796,7 +801,9 @@ export default function CrmSetting() {
                       id="quotation-validity-days"
                       type="number"
                       min="1"
-                      max={Number(quotationSettings.data?.data?.max_days) || 365}
+                      max={
+                        Number(quotationSettings.data?.data?.max_days) || 365
+                      }
                       step="1"
                       required
                       name="quotation_validity_days"
@@ -820,7 +827,9 @@ export default function CrmSetting() {
                       id="invoice-payment-due-days"
                       type="number"
                       min="1"
-                      max={Number(quotationSettings.data?.data?.max_days) || 365}
+                      max={
+                        Number(quotationSettings.data?.data?.max_days) || 365
+                      }
                       step="1"
                       required
                       name="invoice_payment_due_days"
@@ -830,9 +839,7 @@ export default function CrmSetting() {
                       }
                       disabled={!canEditSetting}
                     />
-                    <small>
-                      Payment due date = invoice date + these days.
-                    </small>
+                    <small>Payment due date = invoice date + these days.</small>
                   </div>
                 </div>
 
@@ -851,9 +858,7 @@ export default function CrmSetting() {
                     className={styles.quotationSettingsSave}
                     disabled={isSavingQuotationSettings}
                   >
-                    {isSavingQuotationSettings
-                      ? "Saving..."
-                      : "Save settings"}
+                    {isSavingQuotationSettings ? "Saving..." : "Save settings"}
                   </button>
                 ) : null}
               </form>

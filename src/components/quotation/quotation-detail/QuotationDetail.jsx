@@ -362,13 +362,15 @@ function QuotationCard({ quotation, isOpen, onToggle }) {
 
         <div className={styles.quotationTerms}>
           <p>
-            This quotation is valid till{" "}
-            {quotation?.valid_till || quotation?.valid_until || "—"}. All Orders
-            and payments will be in favour of ‘Tizzy Cloud Computing Private
-            Limited’. Price quoted is inclusive of 18% GST. Payment term is 100%
-            Advance. Activation/Transfer/Renewal within 3-5 working days.
-            License term is{" "}
-            {quotation?.license_term || quotation?.quote_period || "—"}{" "}
+            This quotation is valid till <b>{quotation?.valid_date || "—"}</b>.
+            All Orders and payments will be in favour of ‘Tizzy Cloud Computing
+            Private Limited’. Price quoted is inclusive of 18% GST. Payment term
+            is 100% Advance. Activation/Transfer/Renewal within 3-5 working
+            days. License term is{" "}
+            <b>
+              {quotation?.validity_days || "—"}{" "}
+              {Number(quotation?.validity_days) > 1 ? "days" : "day"}
+            </b>{" "}
             commitment &amp; payment.
           </p>
           <p>It would be our pleasure serving you.</p>
